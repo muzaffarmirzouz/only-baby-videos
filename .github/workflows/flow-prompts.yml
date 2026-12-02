@@ -1,7 +1,7 @@
-# Har kuni 13:00 (Toshkent, jadval bot/src/worker.js da): serialning bugungi epizodini rejalashtiradi va Flow promptlarini Telegram'ga yuboradi.
-# 23:00 dagi uzun video aynan shu reja asosida yasaladi.
+# Har dushanba 13:00 (Toshkent, jadval bot/src/worker.js da): serialning haftalik epizodini rejalashtiradi va
+# 12 ta Flow promptini Telegram'ga yuboradi. Kliplar Flow'da yasalib botga yuboriladi, /epizod ulardan video yig'adi.
 name: Daily Flow prompts
-run-name: Bugungi epizod rejasi va Flow promptlari
+run-name: Haftalik epizod rejasi va Flow promptlari
 
 on:
   workflow_dispatch:
@@ -38,4 +38,4 @@ jobs:
           git fetch -q origin main
           git reset -q origin/main
           git add episodes
-          git diff --cached --quiet || (git commit -m "Bugungi epizod rejasi [skip ci]" && git push origin HEAD:main)
+          git diff --cached --quiet || (git commit -m "Haftalik epizod rejasi [skip ci]" && git push origin HEAD:main)

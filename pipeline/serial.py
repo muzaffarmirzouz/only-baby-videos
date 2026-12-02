@@ -1,7 +1,7 @@
-"""Davomli serial: har kuni yangi epizod, qahramonlar oldingi epizodlarni "eslaydi".
+"""Davomli serial: har hafta yangi epizod, qahramonlar oldingi epizodlarni "eslaydi".
 
-Har kunning rejasi episodes/YYYY-MM-DD.json da: 13:00 da tuziladi (Flow promptlari Telegram'ga), 23:00 da shu reja
-asosida uzun video yasaladi va natija (YouTube havolasi) shu faylga yoziladi.
+Epizod rejasi episodes/YYYY-MM-DD.json da: dushanba 13:00 da tuziladi (Flow promptlari Telegram'ga), kliplar
+Flow'da qo'lda yasalib botga yuboriladi va /epizod bilan video yig'iladi.
 """
 import html
 import json
@@ -63,11 +63,11 @@ def send_flow_prompts(plan):
         print("Telegram sozlanmagan — promptlar yuborilmadi")
         return
     api = f"https://api.telegram.org/bot{token}/sendMessage"
-    head = (f"🎬 <b>Bugungi epizod #{plan.get('number', '')}: {html.escape(plan['title'])}</b>\n\n"
+    head = (f"🎬 <b>Haftalik epizod #{plan.get('number', '')}: {html.escape(plan['title'])}</b>\n\n"
             f"📖 {html.escape(plan['summary'])}\n\n🎓 Saboq: {html.escape(plan.get('lesson', ''))}\n\n"
-            f"Bu epizod soat 23:00 da 2–3 daqiqalik video bo'lib o'zi chiqadi.\n"
-            f"Vaqtingiz bo'lsa, quyidagi {len(plan.get('flow_prompts', []))} ta promptni Flow'da yasang "
-            f"(Shorts uchun 9:16), kliplarni ketma-ket botga yuborib /epizod yozing 👇")
+            f"Quyidagi {len(plan.get('flow_prompts', []))} ta promptni hafta davomida Flow'da 16:9 formatda yasang. "
+            f"Har klipga faqat promptda aytilgan qahramonlarni qo'shing.\n"
+            f"Hammasi tayyor bo'lgach, kliplarni tartib bilan botga yuborib /epizod yozing 👇")
     requests.post(api, data={"chat_id": chat, "text": head, "parse_mode": "HTML"}, timeout=30)
     for i, p in enumerate(plan.get("flow_prompts", []), 1):
         requests.post(api, data={"chat_id": chat, "parse_mode": "HTML",

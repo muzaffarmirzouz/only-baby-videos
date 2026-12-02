@@ -17,19 +17,19 @@ const MAX_TOPIC = 2000; // prompt uzunligi (Telegram xabari 4096 belgigacha)
 
 // Kunlik jadval (UTC). GitHub'ning o'z jadvali 5-8 soat kechikadi, Cloudflare esa aniq vaqtda ishga tushiradi.
 // AQSh sharqi qishda UTC-5, yozda UTC-4.
-const DAILY = {
-  "0 8 * * *": { workflow: "flow-prompts.yml", label: "Flow promptlari" }, // Toshkent 13:00
-  "0 13 * * *": { label: "ingliz tili darsi", inputs: { daily: "lesson", type: "english", format: "long" } }, // AQSh ertalab 8:00
-  "0 18 * * *": { label: "uzun epizod", inputs: { daily: "serial", type: "cartoon", format: "long" } }, // AQSh 13:00, maktabdan keyingi vaqtdan oldin
-  "0 21 * * *": { label: "Shorts", inputs: { daily: "short", type: "cartoon", format: "short" } }, // AQSh 16:00
-  "0 23 * * *": { label: "\"Toping!\" o'yini", inputs: { daily: "quiz", type: "games", format: "short" } }, // AQSh 18:00
-};
-// Shanba kuni 13:00 UTC (AQSh 8:00) — haftaning "Toping!" savollari bitta 16:9 videoga
-const WEEKLY = { cron: "0 13 * * *", day: 6, label: "haftalik o'yin to'plami", inputs: { daily: "weekly-quiz", type: "games", format: "long" } };
+// Avtomatik kunlik videolar to'xtatilgan (2026-12: 134 ta videoga deyarli ko'rish yo'q).
+// Endi haftasiga 1 ta haqiqiy multfilm: dushanba kuni Flow promptlari keladi, kliplar botga yuborilib /epizod bilan yig'iladi.
+const DAILY = {};
+// Haftalik ishlar (day: 0 = yakshanba ... 6 = shanba)
+const WEEKLY = [
+  // Dushanba 08:00 UTC (Toshkent 13:00) — haftalik epizod rejasi va Flow promptlari
+  { cron: "0 8 * * *", day: 1, workflow: "flow-prompts.yml", label: "haftalik Flow promptlari" },
+];
 
 async function runDaily(cron, env) {
   const jobs = DAILY[cron] ? [DAILY[cron]] : [];
-  if (cron === WEEKLY.cron && new Date().getUTCDay() === WEEKLY.day) jobs.push(WEEKLY);
+  const day = new Date().getUTCDay();
+  for (const w of WEEKLY) if (cron === w.cron && day === w.day) jobs.push(w);
   for (const job of jobs) await dispatch(job, env);
 }
 

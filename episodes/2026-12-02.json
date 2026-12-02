@@ -1,0 +1,135 @@
+{
+  "title": "Learn Shapes with Baby Leo & Friends",
+  "summary": "Today, Baby Leo and his friends explore shapes! They remember how much fun they had counting and discovering colors. Together, they learn that shapes are all around them and can make exciting pictures!",
+  "lesson": "Kids learn to identify different shapes and their names.",
+  "location": "The episode takes place in a bright and cheerful playroom. The walls are painted with colorful shapes, and there are lots of toys shaped like circles, squares, and triangles scattered on the soft rug.",
+  "clips": [
+    {
+      "characters": [
+        "Baby Leo",
+        "Bella"
+      ],
+      "action": "Baby Leo and Bella play on the soft rug. They look at the shapes around them. Baby Leo points to a circle. 'Look, Bella! A circle!' says Baby Leo.",
+      "camera": "wide shot of the playroom",
+      "audio": "soft playful music and Baby Leo's cheerful voice"
+    },
+    {
+      "characters": [
+        "Bobo"
+      ],
+      "action": "Bobo joins the fun with a big round ball. 'Bounce, bounce!' he says with a giggle. Bella hops around him, saying, 'That’s a big circle!'",
+      "camera": "close-up of the ball bouncing",
+      "audio": "bouncy sound effects and laughter"
+    },
+    {
+      "characters": [
+        "Marjona"
+      ],
+      "action": "Marjona dances in with a square box. 'Look! I have a square!' she says happily. Baby Leo claps and says, 'Yay! Squares are fun!'",
+      "camera": "medium shot of Marjona holding the box",
+      "audio": "happy music and clapping sounds"
+    },
+    {
+      "characters": [
+        "Twinkle"
+      ],
+      "action": "Twinkle twinkles in and glows brightly. 'Let’s find more shapes!' she says excitedly. The friends cheer, ready for an adventure.",
+      "camera": "zoom-in on Twinkle shining",
+      "audio": "magical twinkling sounds"
+    },
+    {
+      "characters": [
+        "Baby Leo",
+        "Bella",
+        "Bobo"
+      ],
+      "action": "The friends go on a shape hunt around the playroom. Baby Leo points to a triangle on the wall. 'That’s a triangle!' he shouts with joy.",
+      "camera": "wide shot of the friends looking around",
+      "audio": "curious sounds and excitement"
+    },
+    {
+      "characters": [
+        "Bella"
+      ],
+      "action": "Bella finds a star shape in a book. 'Look! A star!' she exclaims. Everyone gathers around to see her find.",
+      "camera": "close-up of Bella showing the book",
+      "audio": "soft page-turning sounds"
+    },
+    {
+      "characters": [
+        "Bobo",
+        "Marjona"
+      ],
+      "action": "Bobo lifts up a big circle pillow. 'Strong Bobo!' he says proudly. Marjona giggles and says, 'That's a perfect circle!'",
+      "camera": "medium shot of Bobo lifting the pillow",
+      "audio": "funny lifting sounds and giggles"
+    },
+    {
+      "characters": [
+        "Twinkle"
+      ],
+      "action": "Twinkle spreads sparkles around the room. 'Let’s make a shape picture!' she says. The friends nod, excited for the idea.",
+      "camera": "zoom-out to show the sparkling playroom",
+      "audio": "twinkly sound effects"
+    },
+    {
+      "characters": [
+        "Baby Leo",
+        "Bella",
+        "Bobo",
+        "Marjona",
+        "Twinkle"
+      ],
+      "action": "The friends gather to create a big shape picture together. They draw circles, squares, and triangles on colorful paper.",
+      "camera": "wide shot of everyone drawing",
+      "audio": "happy chatter and drawing sounds"
+    },
+    {
+      "characters": [
+        "Mommy"
+      ],
+      "action": "Mommy enters with a big smile. 'What a beautiful picture!' she says. The friends share their shapes with her happily.",
+      "camera": "medium shot of Mommy admiring the picture",
+      "audio": "warm, loving voice and friend chatter"
+    },
+    {
+      "characters": [
+        "Baby Leo",
+        "Bella",
+        "Bobo",
+        "Marjona",
+        "Twinkle",
+        "Mommy"
+      ],
+      "action": "Everyone hugs Mommy. 'Shapes are fun!' they say together. Mommy smiles and says, 'You all did a great job!'",
+      "camera": "wide shot of the group hugging",
+      "audio": "children's laughter and warm music"
+    },
+    {
+      "characters": [
+        "All Characters"
+      ],
+      "action": "The friends dance around the playroom. 'We learned about shapes today!' they chant together. Everyone is so happy!",
+      "camera": "360 view of the friends dancing",
+      "audio": "cheerful music and their singing voices"
+    }
+  ],
+  "flow_prompts": [
+    "Characters in this scene: use the saved characters Baby Leo and Bella exactly as in their references. Do not change their faces, clothes, colors or proportions. No other characters.\nLocation: The episode takes place in a bright and cheerful playroom. The walls are painted with colorful shapes, and there are lots of toys shaped like circles, squares, and triangles scattered on the soft rug.\nBaby Leo and Bella play on the soft rug. They look at the shapes around them. Baby Leo points to a circle. 'Look, Bella! A circle!' says Baby Leo.\nCamera: wide shot of the playroom.\nStyle: soft glossy 3D cartoon, bright warm colors, rounded cute shapes, gentle lighting. No text, no subtitles.\nAudio: soft playful music and Baby Leo's cheerful voice.",
+    "Characters in this scene: use the saved character Bobo exactly as in the reference. Do not change their faces, clothes, colors or proportions. No other characters.\nLocation: The episode takes place in a bright and cheerful playroom. The walls are painted with colorful shapes, and there are lots of toys shaped like circles, squares, and triangles scattered on the soft rug.\nBobo joins the fun with a big round ball. 'Bounce, bounce!' he says with a giggle. Bella hops around him, saying, 'That’s a big circle!'\nCamera: close-up of the ball bouncing.\nStyle: soft glossy 3D cartoon, bright warm colors, rounded cute shapes, gentle lighting. No text, no subtitles.\nAudio: bouncy sound effects and laughter.",
+    "Characters in this scene: use the saved character Marjona exactly as in the reference. Do not change their faces, clothes, colors or proportions. No other characters.\nLocation: The episode takes place in a bright and cheerful playroom. The walls are painted with colorful shapes, and there are lots of toys shaped like circles, squares, and triangles scattered on the soft rug.\nMarjona dances in with a square box. 'Look! I have a square!' she says happily. Baby Leo claps and says, 'Yay! Squares are fun!'\nCamera: medium shot of Marjona holding the box.\nStyle: soft glossy 3D cartoon, bright warm colors, rounded cute shapes, gentle lighting. No text, no subtitles.\nAudio: happy music and clapping sounds.",
+    "Characters in this scene: use the saved character Twinkle exactly as in the reference. Do not change their faces, clothes, colors or proportions. No other characters.\nLocation: The episode takes place in a bright and cheerful playroom. The walls are painted with colorful shapes, and there are lots of toys shaped like circles, squares, and triangles scattered on the soft rug.\nTwinkle twinkles in and glows brightly. 'Let’s find more shapes!' she says excitedly. The friends cheer, ready for an adventure.\nCamera: zoom-in on Twinkle shining.\nStyle: soft glossy 3D cartoon, bright warm colors, rounded cute shapes, gentle lighting. No text, no subtitles.\nAudio: magical twinkling sounds.",
+    "Characters in this scene: use the saved characters Baby Leo, Bella and Bobo exactly as in their references. Do not change their faces, clothes, colors or proportions. No other characters.\nLocation: The episode takes place in a bright and cheerful playroom. The walls are painted with colorful shapes, and there are lots of toys shaped like circles, squares, and triangles scattered on the soft rug.\nThe friends go on a shape hunt around the playroom. Baby Leo points to a triangle on the wall. 'That’s a triangle!' he shouts with joy.\nCamera: wide shot of the friends looking around.\nStyle: soft glossy 3D cartoon, bright warm colors, rounded cute shapes, gentle lighting. No text, no subtitles.\nAudio: curious sounds and excitement.",
+    "Characters in this scene: use the saved character Bella exactly as in the reference. Do not change their faces, clothes, colors or proportions. No other characters.\nLocation: The episode takes place in a bright and cheerful playroom. The walls are painted with colorful shapes, and there are lots of toys shaped like circles, squares, and triangles scattered on the soft rug.\nBella finds a star shape in a book. 'Look! A star!' she exclaims. Everyone gathers around to see her find.\nCamera: close-up of Bella showing the book.\nStyle: soft glossy 3D cartoon, bright warm colors, rounded cute shapes, gentle lighting. No text, no subtitles.\nAudio: soft page-turning sounds.",
+    "Characters in this scene: use the saved characters Bobo and Marjona exactly as in their references. Do not change their faces, clothes, colors or proportions. No other characters.\nLocation: The episode takes place in a bright and cheerful playroom. The walls are painted with colorful shapes, and there are lots of toys shaped like circles, squares, and triangles scattered on the soft rug.\nBobo lifts up a big circle pillow. 'Strong Bobo!' he says proudly. Marjona giggles and says, 'That's a perfect circle!'\nCamera: medium shot of Bobo lifting the pillow.\nStyle: soft glossy 3D cartoon, bright warm colors, rounded cute shapes, gentle lighting. No text, no subtitles.\nAudio: funny lifting sounds and giggles.",
+    "Characters in this scene: use the saved character Twinkle exactly as in the reference. Do not change their faces, clothes, colors or proportions. No other characters.\nLocation: The episode takes place in a bright and cheerful playroom. The walls are painted with colorful shapes, and there are lots of toys shaped like circles, squares, and triangles scattered on the soft rug.\nTwinkle spreads sparkles around the room. 'Let’s make a shape picture!' she says. The friends nod, excited for the idea.\nCamera: zoom-out to show the sparkling playroom.\nStyle: soft glossy 3D cartoon, bright warm colors, rounded cute shapes, gentle lighting. No text, no subtitles.\nAudio: twinkly sound effects.",
+    "Characters in this scene: use the saved characters Baby Leo, Bella and Bobo exactly as in their references. Do not change their faces, clothes, colors or proportions. Also in the scene: Twinkle, a smiling glossy yellow star with tiny arms and legs. Also in the scene: Marjona, a cute little girl with dark brown hair pulled back in a low ponytail, big dark brown eyes, a smile with one missing front tooth, tiny gold earrings, a thin gold necklace, a bright red ruffled knee-length dress with a white collar, white socks and red shoes. No other characters.\nLocation: The episode takes place in a bright and cheerful playroom. The walls are painted with colorful shapes, and there are lots of toys shaped like circles, squares, and triangles scattered on the soft rug.\nThe friends gather to create a big shape picture together. They draw circles, squares, and triangles on colorful paper.\nCamera: wide shot of everyone drawing.\nStyle: soft glossy 3D cartoon, bright warm colors, rounded cute shapes, gentle lighting. No text, no subtitles.\nAudio: happy chatter and drawing sounds.",
+    "Characters in this scene: use the saved character Mommy exactly as in the reference. Do not change their faces, clothes, colors or proportions. No other characters.\nLocation: The episode takes place in a bright and cheerful playroom. The walls are painted with colorful shapes, and there are lots of toys shaped like circles, squares, and triangles scattered on the soft rug.\nMommy enters with a big smile. 'What a beautiful picture!' she says. The friends share their shapes with her happily.\nCamera: medium shot of Mommy admiring the picture.\nStyle: soft glossy 3D cartoon, bright warm colors, rounded cute shapes, gentle lighting. No text, no subtitles.\nAudio: warm, loving voice and friend chatter.",
+    "Characters in this scene: use the saved characters Baby Leo, Bella and Bobo exactly as in their references. Do not change their faces, clothes, colors or proportions. Also in the scene: Twinkle, a smiling glossy yellow star with tiny arms and legs. Also in the scene: Marjona, a cute little girl with dark brown hair pulled back in a low ponytail, big dark brown eyes, a smile with one missing front tooth, tiny gold earrings, a thin gold necklace, a bright red ruffled knee-length dress with a white collar, white socks and red shoes. Also in the scene: Mommy, Baby Leo's mom, a kind young woman with long wavy brown hair, warm brown eyes, a soft yellow sweater, blue jeans and white sneakers. No other characters.\nLocation: The episode takes place in a bright and cheerful playroom. The walls are painted with colorful shapes, and there are lots of toys shaped like circles, squares, and triangles scattered on the soft rug.\nEveryone hugs Mommy. 'Shapes are fun!' they say together. Mommy smiles and says, 'You all did a great job!'\nCamera: wide shot of the group hugging.\nStyle: soft glossy 3D cartoon, bright warm colors, rounded cute shapes, gentle lighting. No text, no subtitles.\nAudio: children's laughter and warm music.",
+    "Characters in this scene: use the saved characters Baby Leo, Bella and Bobo exactly as in their references. Do not change their faces, clothes, colors or proportions. Also in the scene: Twinkle, a smiling glossy yellow star with tiny arms and legs. Also in the scene: Marjona, a cute little girl with dark brown hair pulled back in a low ponytail, big dark brown eyes, a smile with one missing front tooth, tiny gold earrings, a thin gold necklace, a bright red ruffled knee-length dress with a white collar, white socks and red shoes. Also in the scene: Mommy, Baby Leo's mom, a kind young woman with long wavy brown hair, warm brown eyes, a soft yellow sweater, blue jeans and white sneakers. No other characters.\nLocation: The episode takes place in a bright and cheerful playroom. The walls are painted with colorful shapes, and there are lots of toys shaped like circles, squares, and triangles scattered on the soft rug.\nThe friends dance around the playroom. 'We learned about shapes today!' they chant together. Everyone is so happy!\nCamera: 360 view of the friends dancing.\nStyle: soft glossy 3D cartoon, bright warm colors, rounded cute shapes, gentle lighting. No text, no subtitles.\nAudio: cheerful music and their singing voices."
+  ],
+  "new_character": "Mommy",
+  "new_character_prompt": "Character reference sheet of Mommy: Baby Leo's mom, a kind young woman with long wavy brown hair, warm brown eyes, a soft yellow sweater, blue jeans and white sneakers. Full body, front view, standing, friendly smile, plain white background. Style: soft glossy 3D cartoon, bright warm colors, rounded cute shapes, gentle lighting. No text, no subtitles.",
+  "date": "2026-12-02",
+  "number": 28
+}

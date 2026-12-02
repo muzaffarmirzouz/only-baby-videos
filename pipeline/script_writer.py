@@ -115,10 +115,17 @@ Return JSON: {{"idea": one sentence, "theme": short, "setting": where it happens
                            for c in series["characters"])
         prev = "\n".join(f"Ep {e.get('number')}: {e['title']} — {e['summary']} (lesson: {e.get('lesson', '')})"
                          for e in past) or "(this is the first episode of the season)"
+        new = (series.get("upcoming") or [None])[0]  # har epizodda bitta yangi qahramon
+        debut = ""
+        if new:
+            series = {**series, "characters": series["characters"] + [new]}
+            debut = (f"\nNEW CHARACTER: this episode introduces {new['name']} — {new['look']}. Personality: "
+                     f"{new['personality']}. Skill: {new.get('skill', '')}. Make {new['name']}'s first appearance a warm, "
+                     f"memorable moment and give {new['name']} an important part in the story.\n")
         data = self._ask(SAFETY_RULES, f"""You are the head writer of the kids animated series "{series['series']}".
 Characters:
 {roster}
-
+{debut}
 Previous episodes (most recent last):
 {prev}
 
@@ -141,6 +148,10 @@ Return JSON:
        "camera": one short camera direction (e.g. "slow push-in on Baby Leo"),
        "audio": the sounds and voices in this clip}}}}""")
         data["flow_prompts"] = [_flow_prompt(c, data.get("location", ""), series) for c in data.get("clips", [])]
+        if new:
+            data["new_character"] = new["name"]
+            data["new_character_prompt"] = (f"Character reference sheet of {new['name']}: {new['look']}. Full body, "
+                                            f"front view, standing, friendly smile, plain white background. {FLOW_STYLE}")
         return data
 
     def write_from_clips(self, frames, durations, topic=None, series=None, short=False):

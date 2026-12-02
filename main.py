@@ -109,7 +109,16 @@ def image_prompt_of(scene):
 
 def load_series():
     f = CHARACTERS_DIR / "cast.yaml"
-    return yaml.safe_load(f.read_text()) if f.exists() else None
+    if not f.exists():
+        return None
+    series = yaml.safe_load(f.read_text())
+    # Epizodlarda kiritilgan yangi qahramonlar doimiy bo'ladi, qolganlari navbatda kutadi
+    from pipeline.serial import introduced
+    done = introduced()
+    upcoming = series.get("upcoming") or []
+    series["characters"] += [c for c in upcoming if c["name"] in done]
+    series["upcoming"] = [c for c in upcoming if c["name"] not in done]
+    return series
 
 
 def slug(text):

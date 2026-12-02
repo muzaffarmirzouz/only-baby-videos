@@ -47,6 +47,46 @@ characters:
     personality: cheerful and caring, Baby Leo's best friend, loves singing and dancing
     skill: her happy songs cheer up her friends and give them courage
 
+# Yangi qahramonlar: har haftalik epizodda bittadan, shu tartibda kiritiladi (pipeline/serial.py: introduced).
+# Kiritilgach doimiy qahramonga aylanadi. Flow uchun rasmini avval yasab, personaj sifatida saqlash kerak.
+upcoming:
+  - name: Mommy
+    voice: en-US-JennyNeural
+    pitch: "+0Hz"
+    look: Baby Leo's mom, a kind young woman with long wavy brown hair, warm brown eyes, a soft yellow sweater, blue jeans and white sneakers
+    personality: warm, patient and loving, always has a hug and a good snack ready
+    skill: explains things gently and makes everyone feel safe
+  - name: Daddy
+    voice: en-US-GuyNeural
+    pitch: "+0Hz"
+    look: Baby Leo's dad, a tall cheerful man with short brown hair, a short neat brown beard, round glasses, a green plaid shirt and dark blue jeans
+    personality: playful and funny, loves building things and making silly jokes
+    skill: can fix anything with his toolbox and gives the best piggyback rides
+  - name: Grandma
+    voice: en-GB-SoniaNeural
+    pitch: "+0Hz"
+    look: Baby Leo's grandma, a sweet older woman with silver-grey hair in a bun, round gold glasses, rosy cheeks, a lavender cardigan over a long blue dress
+    personality: gentle and wise, tells the best stories and bakes cookies
+    skill: knows a story or a song for every problem
+  - name: Grandpa
+    voice: en-US-AndrewNeural
+    pitch: "-20Hz"
+    look: Baby Leo's grandpa, a jolly older man with white hair, a big white mustache, a brown knitted vest over a red checkered shirt and brown trousers
+    personality: calm and kind, loves the garden and teaching how things grow
+    skill: grows the biggest vegetables and knows every bird and flower
+  - name: Kiki
+    voice: en-GB-MaisieNeural
+    pitch: "+40Hz"
+    look: a tiny fluffy orange kitten with white paws, big green eyes and a blue collar with a little gold bell
+    personality: curious and playful, chases everything that moves
+    skill: can squeeze into tiny places and find lost things
+  - name: Coco
+    voice: en-US-AnaNeural
+    pitch: "+40Hz"
+    look: a tiny fluffy grey kitten with a white chest, big blue eyes and a pink collar with a little silver bell
+    personality: shy and sweet, Kiki's sister, loves naps and cuddles
+    skill: her soft purr calms everyone down
+
 # Syujet: har epizod kichik muammo → qahramonning qobiliyati bilan yechim → baxtli yakun (tasodifiy tanlanadi)
 story_patterns:
   - one friend gets stuck or into a tricky spot (up a tree, in a puddle, behind a door) and another friend rescues them using their special skill

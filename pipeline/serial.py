@@ -30,6 +30,11 @@ def history(limit=10):
     return [json.loads(f.read_text()) for f in files if f.stem != today()][-limit:]
 
 
+def introduced():
+    """Oldingi epizodlarda kiritilgan yangi qahramonlar nomlari (cast.yaml dagi upcoming dan)."""
+    return {json.loads(f.read_text()).get("new_character") for f in EPISODES.glob("*.json")} - {None}
+
+
 def load_or_create(writer, series):
     path = plan_path()
     if path.exists():
@@ -69,6 +74,11 @@ def send_flow_prompts(plan):
             f"Har klipga faqat promptda aytilgan qahramonlarni qo'shing.\n"
             f"Hammasi tayyor bo'lgach, kliplarni tartib bilan botga yuborib /epizod yozing 👇")
     requests.post(api, data={"chat_id": chat, "text": head, "parse_mode": "HTML"}, timeout=30)
+    if plan.get("new_character"):
+        requests.post(api, data={"chat_id": chat, "parse_mode": "HTML", "text": (
+            f"🆕 <b>Yangi qahramon: {html.escape(plan['new_character'])}</b>\n"
+            f"Avval shu prompt bilan Flow'da uning rasmini yasang va personaj sifatida saqlang:\n\n"
+            f"<code>{html.escape(plan['new_character_prompt'])}</code>")}, timeout=30)
     for i, p in enumerate(plan.get("flow_prompts", []), 1):
         requests.post(api, data={"chat_id": chat, "parse_mode": "HTML",
                                  "text": f"📋 <b>{i}-klip</b>\n<code>{html.escape(p)}</code>"}, timeout=30)

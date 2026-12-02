@@ -82,15 +82,18 @@ class ScriptWriter:
     def __init__(self, cfg):
         self.client = OpenAI()
         self.model = cfg["openai_model"]
+        self.plan_model = cfg.get("plan_model", self.model)  # haftalik epizod — eng kuchli model (haftada 1 so'rov)
         self.wpm = cfg["words_per_minute"]
         self.wps = cfg["words_per_scene"]
 
-    def _ask(self, system, user, temperature=0.9):
+    def _ask(self, system, user, temperature=0.9, model=None):
+        model = model or self.model
+        extra = {} if model.startswith(("gpt-5", "o")) else {"temperature": temperature}  # reasoning modellar temperature qabul qilmaydi
         resp = self.client.chat.completions.create(
-            model=self.model,
-            temperature=temperature,
+            model=model,
             response_format={"type": "json_object"},
             messages=[{"role": "system", "content": system}, {"role": "user", "content": user}],
+            **extra,
         )
         return json.loads(resp.choices[0].message.content)
 
@@ -146,7 +149,7 @@ Return JSON:
        "action": what happens step by step in this clip, 2-4 sentences; keep props, toys and their colors the same
                  in every clip; short spoken lines in quotes are welcome (e.g. Bella says: "One, two, three!"),
        "camera": one short camera direction (e.g. "slow push-in on Baby Leo"),
-       "audio": the sounds and voices in this clip}}}}""")
+       "audio": the sounds and voices in this clip}}}}""", model=self.plan_model)
         data["flow_prompts"] = [_flow_prompt(c, data.get("location", ""), series) for c in data.get("clips", [])]
         if new:
             data["new_character"] = new["name"]

@@ -1,5 +1,6 @@
 # Ssenariy uchun OpenAI modeli
 openai_model: gpt-4o-mini
+plan_model: gpt-5.5   # haftalik epizod rejasi va Flow promptlari (haftada 1 so'rov, ~$0.1)
 
 # Ovoz (edge-tts). Boshqa variantlar: en-US-AnaNeural (bola ovozi), en-GB-SoniaNeural, en-US-GuyNeural
 voice: en-US-JennyNeural

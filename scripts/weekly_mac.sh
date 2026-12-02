@@ -8,6 +8,6 @@ mkdir -p output
 {
   echo "=== $(date) ==="
   git pull -q --rebase --autostash origin main
-  caffeinate -i .venv/bin/python -W ignore main.py --weekly
+  caffeinate -i .venv/bin/python -u -W ignore main.py --weekly
   echo "=== tugadi: $? ==="
 } >> output/weekly.log 2>&1

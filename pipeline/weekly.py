@@ -61,10 +61,7 @@ def _run(cfg, series):
     final = _concat(moments, workdir / "final.mp4")
     video_builder.master_loudness(final)
     shorts = [_vertical(m, workdir / f"short_{i}.mp4") for i, m in enumerate(moments)]
-    frame = workdir / "frame.jpg"
-    video_builder.extract_frame(moments[0], frame, at=12)
-    thumb = workdir / "thumbnail.jpg"
-    video_builder.thumbnail(frame, plan["title"], thumb)
+    thumb = make_thumbnail(plan, series, workdir, moments[0])
 
     print("[3/4] YouTube'ga yopiq yuklanmoqda...")
     if not plan.get("youtube"):
@@ -147,6 +144,40 @@ def _set_status(yt, video_id, changes):
     keep = {k: status[k] for k in ("selfDeclaredMadeForKids", "containsSyntheticMedia", "license", "embeddable")
             if k in status}
     yt.videos().update(part="status", body={"id": video_id, "status": {**keep, **changes}}).execute()
+
+
+def make_thumbnail(plan, series, workdir, fallback_video):
+    """Bolalar e'tiborini tortadigan muqova: qahramonlar katta, yorqin, yozuvsiz (Higgsfield, ~2 kredit).
+    Chizib bo'lmasa — videodan kadr."""
+    thumb = workdir / "thumbnail.jpg"
+    if thumb.exists():
+        return thumb
+    idea = plan.get("thumbnail") or {}
+    names = idea.get("characters") or plan["moments"][0]["clips"][0].get("characters", [])
+    text = " , ".join([names] if isinstance(names, str) else names).lower()
+    cast = [c for c in series["characters"] if c["name"].lower() in text and c.get("image")][:3]
+    if not any(c["name"] == "Baby Leo" for c in cast):
+        cast = [c for c in series["characters"] if c["name"] == "Baby Leo"] + cast[:2]
+    scene = idea.get("scene") or f"{plan['moments'][0]['title']} — {plan['moments'][0]['clips'][0].get('action', '')}"
+    who = "; ".join(f"{c['name']} (reference image {i}: {c['look']})" for i, c in enumerate(cast, 1))
+    prompt = (f"YouTube thumbnail for a kids family cartoon, 16:9. {scene}. Characters: {who} — keep them exactly as in "
+              f"the reference images. Close-up, the characters fill most of the frame, very big joyful surprised "
+              f"expressions with wide sparkling eyes and open-mouth smiles, looking at the viewer. Super bright saturated "
+              f"colors, strong rim light, simple uncluttered colorful background with soft bokeh, one big fun prop, "
+              f"high contrast, crisp details. Soft glossy 3D animated movie style. No text, no letters, no logos.")
+    refs = []
+    for c in cast:
+        refs += ["--image-references", str(CHARACTERS / c["image"])]
+    try:
+        raw = workdir / "thumbnail_raw.png"
+        _download(_hf("nano_banana_2", "--prompt", prompt, *refs, "--aspect_ratio", "16:9", "--resolution", "2k"), raw)
+        video_builder.thumbnail(raw, plan["title"], thumb)  # 1280x720 JPEG (YouTube cheklovi 2 MB)
+    except Exception as e:
+        print(f"  ! muqova chizilmadi, videodan kadr olinadi: {e}")
+        frame = workdir / "frame.jpg"
+        video_builder.extract_frame(fallback_video, frame, at=12)
+        video_builder.thumbnail(frame, plan["title"], thumb)
+    return thumb
 
 
 def _check_balance(purpose):

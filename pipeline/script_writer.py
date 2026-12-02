@@ -148,6 +148,9 @@ Return JSON:
   "summary": 2 sentences,
   "description": YouTube description, 3-4 friendly sentences for parents,
   "tags": 12 search tags,
+  "thumbnail": {{"characters": 2-3 characters for the YouTube cover (always Baby Leo),
+                "scene": the single most eye-catching moment of the episode for the cover, one sentence — big emotions,
+                         a fun prop, e.g. "Baby Leo bursts out of a mountain of bubbles in the bathtub while Daddy laughs"}},
   "moments": exactly {moments} items, each
     {{"title": Short title under 60 characters,
       "place": one place name from the list,

@@ -54,7 +54,7 @@ jobs:
           git add episodes
           git diff --cached --quiet && exit 0
           git commit -m "Haftalik epizod ${{ inputs.date }}: ${{ inputs.action }} [skip ci]"
-          git pull -q --rebase origin main
+          git pull -q --rebase -X theirs origin main # Mac ham shu faylga yozgan bo'lishi mumkin
           git push origin HEAD:main
 
       - name: Xato bo'lsa Telegram'ga

@@ -27,6 +27,8 @@ CHARACTERS = ROOT / "assets" / "characters"
 CLIP_ARGS = ["--mode", "fast", "--resolution", "720p", "--duration", "8", "--aspect_ratio", "16:9",
              "--generate_audio", "true"]
 PARALLEL = 4  # Plus tarifi bir vaqtda 6 tagacha video yasaydi
+EPISODE_CREDITS = 350  # 15 klip × 20 kredit + qayta urinishlar; balans bundan kam bo'lsa ogohlantiramiz
+TOPUP_URL = "https://higgsfield.ai/mcp-credits?show_modal=buy_credits"
 PUBLISH_WEEKDAY = 5  # shanba (Mac juma kuni yasaydi — tasdiqlashga vaqt qoladi)
 PUBLISH_UTC = (13, 30)  # Toshkent 18:30
 
@@ -40,6 +42,8 @@ def run(cfg, series):
 
 
 def _run(cfg, series):
+    if not _check_balance("SHU HAFTALIK EPIZODNI YASASH"):
+        raise SystemExit("Higgsfield balansi yetmaydi — epizod yasalmadi")
     _ensure_new_character_image(series)
     plan = serial.load_or_create(ScriptWriter(cfg), series)
     print(f"Epizod #{plan.get('number')}: {plan['title']}")
@@ -88,6 +92,7 @@ def _run(cfg, series):
         "reply_markup": json.dumps({"inline_keyboard": [[
             {"text": "✅ Joyla", "callback_data": f"wpub:{plan['date']}"},
             {"text": "🗑 O'chir", "callback_data": f"wdel:{plan['date']}"}]]})})
+    _check_balance("KEYINGI JUMADAGI EPIZOD")
     print("Tayyor.")
 
 
@@ -142,6 +147,25 @@ def _set_status(yt, video_id, changes):
     keep = {k: status[k] for k in ("selfDeclaredMadeForKids", "containsSyntheticMedia", "license", "embeddable")
             if k in status}
     yt.videos().update(part="status", body={"id": video_id, "status": {**keep, **changes}}).execute()
+
+
+def _check_balance(purpose):
+    """Balans bitta epizodga yetmasa — Telegram'ga katta harfli bitta ogohlantirish. Yetsa True."""
+    out = subprocess.run(["higgsfield", "account", "status", "--json"], capture_output=True, text=True)
+    try:
+        credits = json.loads(out.stdout)["credits"]
+    except (ValueError, KeyError):
+        print(f"  ! Higgsfield balansini bilib bo'lmadi: {(out.stderr or out.stdout)[-200:]}")
+        return True
+    print(f"  Higgsfield balansi: {credits:.0f} kredit")
+    if credits >= EPISODE_CREDITS:
+        return True
+    notify(f"‼️‼️ HIGGSFIELD BALANSI KAM! ‼️‼️\n\n"
+           f"QOLDI: {credits:.0f} KREDIT\n"
+           f"{purpose} UCHUN KERAK: ~{EPISODE_CREDITS} KREDIT\n\n"
+           f"👉 HISOBNI TO'LDIRING! (500 KREDIT = $29)\n{TOPUP_URL}\n\n"
+           f"⚠️ TO'LDIRILMASA, VIDEO YASALMAYDI!")
+    return False
 
 
 def _ensure_new_character_image(series):

@@ -88,6 +88,7 @@ places:
 # Kiritilganda rasmi Higgsfield'da avtomatik chiziladi (pipeline/weekly.py) va keyin doimiy qahramon bo'ladi.
 upcoming:
   - name: Kiki
+    image: kiki.jpg
     voice: en-GB-MaisieNeural
     pitch: "+40Hz"
     look: a tiny fluffy orange kitten with white paws, big green eyes and a blue collar with a little gold bell

@@ -1,10 +1,11 @@
-"""Haftalik epizod (Mac'da, har dushanba — scripts/weekly_mac.sh): Leo va oilasining hayotiy lahzalari.
+"""Haftalik epizod (Mac'da har juma yasaladi, shanba 18:30 da chiqadi — scripts/weekly_mac.sh): Leo va oilasining hayotiy lahzalari.
 
 1. GPT-5.5 reja tuzadi: 5 ta lahza × 3 ta klip (episodes/YYYY-MM-DD.json).
 2. Higgsfield (Seedance 2.0 Fast, 720p, 8 s) har klipni qahramonlar rasmi bilan yasaydi (~20 kredit/klip).
 3. Kliplardan ~2 daqiqalik 16:9 video va har lahzadan bitta tik Shorts yig'iladi.
 4. Hammasi YouTube'ga yopiq (private) yuklanadi, Telegram'ga "✅ Joyla / 🗑 O'chir" tugmalari bilan yuboriladi.
-5. "Joyla" → publish-weekly.yml (GitHub) uzun videoni ochadi, Shorts'ni keyingi kunlarga bittadan rejalashtiradi.
+5. "Joyla" → publish-weekly.yml (GitHub): uzun video shanba 18:30 da (Toshkent) ochiladi, Shorts keyingi kunlari
+   shu soatda bittadan. Reja faylida "publish_at" bo'lsa, o'sha vaqt ishlatiladi.
 
 Yarim yo'lda to'xtasa, qayta ishga tushirish tayyor kliplarni qayta yasamaydi.
 """
@@ -26,7 +27,8 @@ CHARACTERS = ROOT / "assets" / "characters"
 CLIP_ARGS = ["--mode", "fast", "--resolution", "720p", "--duration", "8", "--aspect_ratio", "16:9",
              "--generate_audio", "true"]
 PARALLEL = 4  # Plus tarifi bir vaqtda 6 tagacha video yasaydi
-SHORTS_HOUR_UTC = 15  # Shorts har kuni shu soatda ochiladi (AQSh sharqida ertalab)
+PUBLISH_WEEKDAY = 5  # shanba (Mac juma kuni yasaydi — tasdiqlashga vaqt qoladi)
+PUBLISH_UTC = (13, 30)  # Toshkent 18:30
 
 
 def run(cfg, series):
@@ -79,7 +81,8 @@ def _run(cfg, series):
     preview = video_builder.preview(final, workdir / "preview.mp4")
     caption = (f"🎬 Haftalik epizod #{plan.get('number')}\n{plan['title']}\n\n"
                f"~{_duration(final) / 60:.1f} daqiqalik video + {len(shorts)} ta Shorts YouTube'ga yopiq yuklandi.\n"
-               f"\"Joyla\" bosilsa: video hozir ochiladi, Shorts esa keyingi kunlarda bittadan chiqadi.")
+               f"\"Joyla\" bosilsa: video {_tashkent(_publish_time(plan))} da ochiladi, Shorts esa keyingi kunlari "
+               f"shu soatda bittadan chiqadi.")
     _telegram("sendVideo", files={"video": open(preview, "rb")}, data={
         "caption": caption, "supports_streaming": "true",
         "reply_markup": json.dumps({"inline_keyboard": [[
@@ -100,15 +103,38 @@ def publish(cfg, date, action):
         plan["youtube"]["deleted"] = True
         notify(f"🗑 Epizod #{plan.get('number')} o'chirildi — kanalga chiqmaydi.")
     else:
-        _set_status(yt, ids["long"], {"privacyStatus": "public"})
-        day = datetime.now(timezone.utc).replace(hour=SHORTS_HOUR_UTC, minute=0, second=0, microsecond=0)
+        when = _publish_time(plan)
+        if when <= datetime.now(timezone.utc) + timedelta(minutes=5):  # vaqti o'tib ketgan — hozir ochiladi
+            when = datetime.now(timezone.utc)
+            _set_status(yt, ids["long"], {"privacyStatus": "public"})
+        else:
+            _set_status(yt, ids["long"], {"privacyStatus": "private", "publishAt": _rfc(when)})
         for i, vid in enumerate(ids["shorts"], 1):
-            when = (day + timedelta(days=i)).strftime("%Y-%m-%dT%H:%M:%SZ")
-            _set_status(yt, vid, {"privacyStatus": "private", "publishAt": when})
+            _set_status(yt, vid, {"privacyStatus": "private", "publishAt": _rfc(_slot(when + timedelta(days=i)))})
         plan["video"] = f"https://youtu.be/{ids['long']}"
-        notify(f"✅ Epizod #{plan.get('number')} kanalga chiqdi!\n\n{plan['title']}\n{plan['video']}\n\n"
-               f"{len(ids['shorts'])} ta Shorts ertadan boshlab har kuni bittadan chiqadi.")
+        notify(f"✅ Epizod #{plan.get('number')} tasdiqlandi!\n\n{plan['title']}\n{plan['video']}\n\n"
+               f"Video {_tashkent(when)} da ochiladi, {len(ids['shorts'])} ta Shorts keyingi kunlari 18:30 da bittadan.")
     serial.plan_path(date).write_text(json.dumps(plan, indent=2, ensure_ascii=False))
+
+
+def _slot(day):
+    return day.astimezone(timezone.utc).replace(hour=PUBLISH_UTC[0], minute=PUBLISH_UTC[1], second=0, microsecond=0)
+
+
+def _publish_time(plan):
+    """Uzun video qachon ochiladi: rejadagi publish_at yoki reja sanasidan keyingi shanba 18:30 (Toshkent)."""
+    if plan.get("publish_at"):
+        return datetime.fromisoformat(plan["publish_at"].replace("Z", "+00:00"))
+    day = datetime.fromisoformat(plan["date"]).replace(tzinfo=timezone.utc)
+    return _slot(day + timedelta(days=(PUBLISH_WEEKDAY - day.weekday()) % 7))
+
+
+def _rfc(when):
+    return when.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def _tashkent(when):
+    return when.astimezone(serial.TASHKENT).strftime("%d.%m %H:%M")
 
 
 def _set_status(yt, video_id, changes):

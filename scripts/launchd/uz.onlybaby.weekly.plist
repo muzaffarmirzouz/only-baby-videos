@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<!-- Haftalik epizod: har dushanba 10:00. O'rnatish: cp shu faylni ~/Library/LaunchAgents/ ga va launchctl load -->
+<!-- Haftalik epizod: har juma 10:00 yasaladi, shanba 18:30 da chiqadi. O'rnatish: cp shu faylni ~/Library/LaunchAgents/ ga va launchctl load -->
 <plist version="1.0">
 <dict>
   <key>Label</key><string>uz.onlybaby.weekly</string>
   <key>ProgramArguments</key>
   <array><string>/Users/muzaffarmirzo/baby/scripts/weekly_mac.sh</string></array>
   <key>StartCalendarInterval</key>
-  <dict><key>Weekday</key><integer>1</integer><key>Hour</key><integer>10</integer><key>Minute</key><integer>0</integer></dict>
+  <dict><key>Weekday</key><integer>5</integer><key>Hour</key><integer>10</integer><key>Minute</key><integer>0</integer></dict>
   <key>StandardOutPath</key><string>/Users/muzaffarmirzo/baby/output/launchd.log</string>
   <key>StandardErrorPath</key><string>/Users/muzaffarmirzo/baby/output/launchd.log</string>
 </dict>

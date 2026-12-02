@@ -1,5 +1,5 @@
 #!/bin/zsh
-# Haftalik epizod — Mac'da har dushanba 10:00 da launchd ishga tushiradi (~/Library/LaunchAgents/uz.onlybaby.weekly.plist).
+# Haftalik epizod — Mac'da har juma 10:00 da launchd ishga tushiradi (~/Library/LaunchAgents/uz.onlybaby.weekly.plist).
 # Mac o'sha paytda uxlab yotgan bo'lsa, uyg'onganda ishga tushadi. Qo'lda ham ishga tushirsa bo'ladi: scripts/weekly_mac.sh
 # Log: output/weekly.log
 export PATH="$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin"

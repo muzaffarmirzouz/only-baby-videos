@@ -1,0 +1,245 @@
+"""Haftalik epizod (Mac'da, har dushanba — scripts/weekly_mac.sh): Leo va oilasining hayotiy lahzalari.
+
+1. GPT-5.5 reja tuzadi: 5 ta lahza × 3 ta klip (episodes/YYYY-MM-DD.json).
+2. Higgsfield (Seedance 2.0 Fast, 720p, 8 s) har klipni qahramonlar rasmi bilan yasaydi (~20 kredit/klip).
+3. Kliplardan ~2 daqiqalik 16:9 video va har lahzadan bitta tik Shorts yig'iladi.
+4. Hammasi YouTube'ga yopiq (private) yuklanadi, Telegram'ga "✅ Joyla / 🗑 O'chir" tugmalari bilan yuboriladi.
+5. "Joyla" → publish-weekly.yml (GitHub) uzun videoni ochadi, Shorts'ni keyingi kunlarga bittadan rejalashtiradi.
+
+Yarim yo'lda to'xtasa, qayta ishga tushirish tayyor kliplarni qayta yasamaydi.
+"""
+import json
+import os
+import subprocess
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+import requests
+from PIL import Image
+
+from pipeline import serial, video_builder
+from pipeline.script_writer import ScriptWriter
+
+ROOT = Path(__file__).resolve().parent.parent
+CHARACTERS = ROOT / "assets" / "characters"
+CLIP_ARGS = ["--mode", "fast", "--resolution", "720p", "--duration", "8", "--aspect_ratio", "16:9",
+             "--generate_audio", "true"]
+PARALLEL = 4  # Plus tarifi bir vaqtda 6 tagacha video yasaydi
+SHORTS_HOUR_UTC = 15  # Shorts har kuni shu soatda ochiladi (AQSh sharqida ertalab)
+
+
+def run(cfg, series):
+    try:
+        _run(cfg, series)
+    except Exception as e:
+        notify(f"❌ Haftalik epizod yasalmadi.\n\n{str(e)[:3000]}\n\nQayta ishga tushirsangiz, tayyor kliplar saqlanib qoladi.")
+        raise
+
+
+def _run(cfg, series):
+    _ensure_new_character_image(series)
+    plan = serial.load_or_create(ScriptWriter(cfg), series)
+    print(f"Epizod #{plan.get('number')}: {plan['title']}")
+    workdir = ROOT / "output" / f"weekly-{plan['date']}"
+    workdir.mkdir(parents=True, exist_ok=True)
+
+    jobs = [(mi, ci, clip) for mi, m in enumerate(plan["moments"]) for ci, clip in enumerate(m["clips"])]
+    print(f"[1/4] {len(jobs)} ta klip Higgsfield'da yasalmoqda...")
+    with ThreadPoolExecutor(PARALLEL) as pool:
+        list(pool.map(lambda j: _make_clip(workdir / f"clip_{j[0]}_{j[1]}.mp4", j[2]), jobs))
+
+    print("[2/4] Video va Shorts yig'ilmoqda...")
+    moments = [_concat([workdir / f"clip_{mi}_{ci}.mp4" for ci in range(len(m["clips"]))], workdir / f"moment_{mi}.mp4")
+               for mi, m in enumerate(plan["moments"])]
+    final = _concat(moments, workdir / "final.mp4")
+    video_builder.master_loudness(final)
+    shorts = [_vertical(m, workdir / f"short_{i}.mp4") for i, m in enumerate(moments)]
+    frame = workdir / "frame.jpg"
+    video_builder.extract_frame(moments[0], frame, at=12)
+    thumb = workdir / "thumbnail.jpg"
+    video_builder.thumbnail(frame, plan["title"], thumb)
+
+    print("[3/4] YouTube'ga yopiq yuklanmoqda...")
+    if not plan.get("youtube"):
+        from pipeline.uploader import upload
+        yt_cfg = {**cfg["youtube"], "privacy": "private"}
+        tags = plan.get("tags", [])
+        ids = {"long": upload(final, {"title": plan["title"], "description": plan["description"], "tags": tags,
+                                      "series": True, "format": "long"}, thumb, yt_cfg), "shorts": []}
+        for m, short in zip(plan["moments"], shorts):
+            ids["shorts"].append(upload(short, {"title": f"{m['title']} #Shorts", "tags": tags, "series": True,
+                                                "description": f"{m['title']}\n\n{plan['description']}",
+                                                "format": "short"}, None, yt_cfg))
+        plan["youtube"] = ids
+        serial.plan_path(plan["date"]).write_text(json.dumps(plan, indent=2, ensure_ascii=False))
+    _git_push(plan)
+
+    print("[4/4] Telegram'ga tasdiq uchun yuborilmoqda...")
+    preview = video_builder.preview(final, workdir / "preview.mp4")
+    caption = (f"🎬 Haftalik epizod #{plan.get('number')}\n{plan['title']}\n\n"
+               f"~{_duration(final) / 60:.1f} daqiqalik video + {len(shorts)} ta Shorts YouTube'ga yopiq yuklandi.\n"
+               f"\"Joyla\" bosilsa: video hozir ochiladi, Shorts esa keyingi kunlarda bittadan chiqadi.")
+    _telegram("sendVideo", files={"video": open(preview, "rb")}, data={
+        "caption": caption, "supports_streaming": "true",
+        "reply_markup": json.dumps({"inline_keyboard": [[
+            {"text": "✅ Joyla", "callback_data": f"wpub:{plan['date']}"},
+            {"text": "🗑 O'chir", "callback_data": f"wdel:{plan['date']}"}]]})})
+    print("Tayyor.")
+
+
+def publish(cfg, date, action):
+    """Telegram tugmasidan (publish-weekly.yml): pub — uzun video ochiladi, Shorts kunma-kun; del — hammasi o'chadi."""
+    from pipeline.uploader import get_service
+    plan = json.loads(serial.plan_path(date).read_text())
+    ids = plan["youtube"]
+    yt = get_service()
+    if action == "del":
+        for vid in [ids["long"], *ids["shorts"]]:
+            yt.videos().delete(id=vid).execute()
+        plan["youtube"]["deleted"] = True
+        notify(f"🗑 Epizod #{plan.get('number')} o'chirildi — kanalga chiqmaydi.")
+    else:
+        _set_status(yt, ids["long"], {"privacyStatus": "public"})
+        day = datetime.now(timezone.utc).replace(hour=SHORTS_HOUR_UTC, minute=0, second=0, microsecond=0)
+        for i, vid in enumerate(ids["shorts"], 1):
+            when = (day + timedelta(days=i)).strftime("%Y-%m-%dT%H:%M:%SZ")
+            _set_status(yt, vid, {"privacyStatus": "private", "publishAt": when})
+        plan["video"] = f"https://youtu.be/{ids['long']}"
+        notify(f"✅ Epizod #{plan.get('number')} kanalga chiqdi!\n\n{plan['title']}\n{plan['video']}\n\n"
+               f"{len(ids['shorts'])} ta Shorts ertadan boshlab har kuni bittadan chiqadi.")
+    serial.plan_path(date).write_text(json.dumps(plan, indent=2, ensure_ascii=False))
+
+
+def _set_status(yt, video_id, changes):
+    status = yt.videos().list(part="status", id=video_id).execute()["items"][0]["status"]
+    keep = {k: status[k] for k in ("selfDeclaredMadeForKids", "containsSyntheticMedia", "license", "embeddable")
+            if k in status}
+    yt.videos().update(part="status", body={"id": video_id, "status": {**keep, **changes}}).execute()
+
+
+def _ensure_new_character_image(series):
+    """Navbatdagi yangi qahramon (cast.yaml upcoming) rasmini Leo uslubida chizib, cast.yaml ga yozadi."""
+    new = (series.get("upcoming") or [None])[0]
+    if not new or new.get("image"):
+        return
+    name = new["name"].lower()
+    print(f"Yangi qahramon {new['name']} uchun rasm chizilmoqda...")
+    url = _hf("nano_banana_2", "--prompt",
+              f"Character reference image of {new['name']}: {new['look']}. Exactly the same soft glossy 3D cartoon "
+              f"render style, proportions and lighting as the baby in the reference image (same animated family). "
+              f"Full body, front view, friendly smile, plain white background, no text.",
+              "--image-references", str(CHARACTERS / "baby.png"), "--aspect_ratio", "3:4", "--resolution", "2k")
+    png = CHARACTERS / f"{name}.png"
+    _download(url, png)
+    img = Image.open(png).convert("RGB")
+    img.thumbnail((900, 1200))
+    img.save(CHARACTERS / f"{name}.jpg", "JPEG", quality=88)
+    png.unlink()
+    new["image"] = f"{name}.jpg"
+    cast = CHARACTERS / "cast.yaml"
+    cast.write_text(cast.read_text().replace(f"  - name: {new['name']}\n",
+                                             f"  - name: {new['name']}\n    image: {name}.jpg\n", 1))
+
+
+def _make_clip(path, clip, attempts=2):
+    if path.exists():
+        return
+    refs = []
+    for img in clip.get("refs", []):
+        refs += ["--image-references", str(CHARACTERS / img)]
+    for attempt in range(1, attempts + 1):
+        try:
+            _download(_hf("seedance_2_0", "--prompt", clip["prompt"], *refs, *CLIP_ARGS), path)
+            print(f"  ✓ {path.name}")
+            return
+        except Exception as e:
+            print(f"  ! {path.name} ({attempt}-urinish): {e}")
+            if attempt == attempts:
+                raise
+
+
+def _hf(model, *params):
+    """Higgsfield CLI: ish yaratadi, tugashini kutadi va natija havolasini qaytaradi."""
+    out = subprocess.run(["higgsfield", "generate", "create", model, *params, "--wait", "--wait-timeout", "25m",
+                          "--json"], capture_output=True, text=True, timeout=1800)
+    if out.returncode != 0:
+        raise RuntimeError((out.stderr or out.stdout).strip()[-500:])
+    job = json.loads(out.stdout)
+    job = job[0] if isinstance(job, list) else job
+    if job.get("status") != "completed" or not job.get("result_url"):
+        raise RuntimeError(f"Higgsfield: {job.get('status')} {job.get('error') or ''}".strip())
+    return job["result_url"]
+
+
+def _download(url, path):
+    r = requests.get(url, timeout=300)
+    r.raise_for_status()
+    Path(path).write_bytes(r.content)
+
+
+def _concat(parts, out):
+    """Kliplarni bitta 1280x720 / 30 fps videoga ulaydi (ovozsiz klip bo'lsa jimlik qo'shiladi)."""
+    inputs, chains, labels = [], [], ""
+    for i, p in enumerate(parts):
+        inputs += ["-i", str(p)]
+        chains.append(f"[{i}:v]scale=1280:720:force_original_aspect_ratio=decrease,pad=1280:720:(ow-iw)/2:(oh-ih)/2,"
+                      f"setsar=1,fps=30,format=yuv420p[v{i}]")
+        if _has_audio(p):
+            chains.append(f"[{i}:a]aresample=48000,aformat=channel_layouts=stereo[a{i}]")
+        else:
+            chains.append(f"anullsrc=r=48000:cl=stereo,atrim=duration={_duration(p):.3f}[a{i}]")
+        labels += f"[v{i}][a{i}]"
+    graph = ";".join(chains) + f";{labels}concat=n={len(parts)}:v=1:a=1[v][a]"
+    subprocess.run(["ffmpeg", "-v", "error", "-y", *inputs, "-filter_complex", graph, "-map", "[v]", "-map", "[a]",
+                    "-c:v", "libx264", "-preset", "medium", "-crf", "18", "-c:a", "aac", "-b:a", "192k",
+                    "-movflags", "+faststart", str(out)], check=True)
+    return out
+
+
+def _vertical(video, out):
+    """Shorts: 16:9 lahza tik 1080x1920 kadrga — o'rtadagi 4:3 qismi katta, orqasida xira fon."""
+    graph = ("[0:v]split[a][b];[a]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,boxblur=30[bg];"
+             "[b]crop=ih*4/3:ih,scale=1080:-2[fg];[bg][fg]overlay=(W-w)/2:(H-h)/2,format=yuv420p[v]")
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(video), "-filter_complex", graph, "-map", "[v]",
+                    "-map", "0:a?", "-c:v", "libx264", "-preset", "medium", "-crf", "19", "-c:a", "aac", "-b:a", "192k",
+                    "-movflags", "+faststart", str(out)], check=True)
+    video_builder.master_loudness(out)
+    return out
+
+
+def _has_audio(path):
+    return bool(subprocess.run(["ffprobe", "-v", "error", "-select_streams", "a", "-show_entries", "stream=index",
+                                "-of", "csv=p=0", str(path)], capture_output=True, text=True).stdout.strip())
+
+
+def _duration(path):
+    return float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0",
+                                 str(path)], capture_output=True, text=True, check=True).stdout)
+
+
+def _git_push(plan):
+    """Reja (YouTube id'lari bilan) va yangi qahramon rasmi GitHub'ga — "Joyla" tugmasi shu fayldan o'qiydi."""
+    files = [str(serial.plan_path(plan["date"])), "assets/characters"]
+    subprocess.run(["git", "add", *files], cwd=ROOT, check=True)
+    if subprocess.run(["git", "diff", "--cached", "--quiet"], cwd=ROOT).returncode == 0:
+        return
+    subprocess.run(["git", "commit", "-q", "-m", f"Haftalik epizod #{plan.get('number')}: {plan['title']} [skip ci]"],
+                   cwd=ROOT, check=True)
+    subprocess.run(["git", "pull", "-q", "--rebase", "--autostash", "origin", "main"], cwd=ROOT, check=True)
+    subprocess.run(["git", "push", "-q", "origin", "HEAD:main"], cwd=ROOT, check=True)
+
+
+def _telegram(method, **kwargs):
+    token, chat = os.getenv("TELEGRAM_BOT_TOKEN"), os.getenv("TELEGRAM_CHAT_ID")
+    if not (token and chat):
+        print("Telegram sozlanmagan")
+        return
+    kwargs.setdefault("data", {})["chat_id"] = chat
+    r = requests.post(f"https://api.telegram.org/bot{token}/{method}", timeout=300, **kwargs)
+    if not r.ok:
+        print(f"  ! Telegram: {r.text[:300]}")
+
+
+def notify(text):
+    _telegram("sendMessage", data={"text": text, "link_preview_options": json.dumps({"is_disabled": True})})

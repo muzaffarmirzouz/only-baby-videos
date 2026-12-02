@@ -18,13 +18,10 @@ const MAX_TOPIC = 2000; // prompt uzunligi (Telegram xabari 4096 belgigacha)
 // Kunlik jadval (UTC). GitHub'ning o'z jadvali 5-8 soat kechikadi, Cloudflare esa aniq vaqtda ishga tushiradi.
 // AQSh sharqi qishda UTC-5, yozda UTC-4.
 // Avtomatik kunlik videolar to'xtatilgan (2026-12: 134 ta videoga deyarli ko'rish yo'q).
-// Endi haftasiga 1 ta haqiqiy multfilm: dushanba kuni Flow promptlari keladi, kliplar botga yuborilib /epizod bilan yig'iladi.
+// Haftalik epizodni endi foydalanuvchining Mac'i yasaydi (scripts/weekly_mac.sh, launchd) — bu yerda jadval yo'q.
 const DAILY = {};
 // Haftalik ishlar (day: 0 = yakshanba ... 6 = shanba)
-const WEEKLY = [
-  // Dushanba 08:00 UTC (Toshkent 13:00) — haftalik epizod rejasi va Flow promptlari
-  { cron: "0 8 * * *", day: 1, workflow: "flow-prompts.yml", label: "haftalik Flow promptlari" },
-];
+const WEEKLY = [];
 
 async function runDaily(cron, env) {
   const jobs = DAILY[cron] ? [DAILY[cron]] : [];
@@ -247,6 +244,9 @@ async function handleUpdate(update, env, origin) {
   // Ko'rib chiqilgan video: "✅ Joyla" / "🗑 O'chir"
   const review = /^(pub|del):(\d+)$/.exec(cq.data || "");
   if (review) return handleReview(env, cq, review[1], review[2]);
+  // Haftalik epizod (Mac yasaydi, YouTube'da yopiq turadi): "✅ Joyla" / "🗑 O'chir"
+  const weekly = /^w(pub|del):(\d{4}-\d{2}-\d{2})$/.exec(cq.data || "");
+  if (weekly) return handleWeekly(env, cq, weekly[1], weekly[2]);
   const chat_id = cq.message.chat.id;
   const message_id = cq.message.message_id;
   const topic = topicFrom(cq.message.text);
@@ -342,6 +342,23 @@ async function handleReview(env, cq, action, runId) {
     }
     await setCaption(`${title}\n\n🗑 O'chirildi — kanalga joylanmaydi.`);
     return tg(env, "answerCallbackQuery", { callback_query_id: cq.id, text: "O'chirildi" });
+  } catch (e) {
+    return tg(env, "answerCallbackQuery", { callback_query_id: cq.id, text: `Xato: ${String(e.message).slice(0, 150)}`, show_alert: true });
+  }
+}
+
+async function handleWeekly(env, cq, action, date) {
+  const chat_id = cq.message.chat.id;
+  const message_id = cq.message.message_id;
+  const title = (cq.message.caption || "").split("\n").filter(Boolean).slice(0, 2).join("\n");
+  try {
+    await github(env, "/actions/workflows/publish-weekly.yml/dispatches", {
+      method: "POST",
+      body: JSON.stringify({ ref: "main", inputs: { date, action } }),
+    });
+    const note = action === "pub" ? "⏳ Kanalga joylanmoqda... Tayyor bo'lganda havolasini yuboraman." : "⏳ O'chirilmoqda...";
+    await tg(env, "editMessageCaption", { chat_id, message_id, caption: `${title}\n\n${note}`, reply_markup: { inline_keyboard: [] } });
+    return tg(env, "answerCallbackQuery", { callback_query_id: cq.id, text: action === "pub" ? "Joylanmoqda ✅" : "O'chirilmoqda" });
   } catch (e) {
     return tg(env, "answerCallbackQuery", { callback_query_id: cq.id, text: `Xato: ${String(e.message).slice(0, 150)}`, show_alert: true });
   }

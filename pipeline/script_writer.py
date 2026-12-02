@@ -112,49 +112,55 @@ Return JSON: {{"idea": one sentence, "theme": short, "setting": where it happens
         reference["analysis"] = json.loads(resp.choices[0].message.content)
         return reference["analysis"]
 
-    def plan_episode(self, series, past):
-        """Davomli serialning haftalik epizodi: oldingilarni davom ettiradi + Flow uchun 12 ta klip prompti (~1.5 daqiqa)."""
+    def plan_episode(self, series, past, moments=5, clips_per_moment=3):
+        """Haftalik epizod (~2 daqiqa): Leo va oilasining hayotiy lahzalari. Har lahza o'zi alohida Shorts bo'la oladi."""
         roster = "\n".join(f"- {c['name']}: {c['look']}. Personality: {c['personality']}. Skill: {c.get('skill', '')}"
                            for c in series["characters"])
-        prev = "\n".join(f"Ep {e.get('number')}: {e['title']} — {e['summary']} (lesson: {e.get('lesson', '')})"
-                         for e in past) or "(this is the first episode of the season)"
+        places = "\n".join(f"- {k}: {v}" for k, v in series.get("places", {}).items())
+        prev = "\n".join(f"Ep {e.get('number')}: {e['title']} — {e['summary']}" for e in past) or "(first episode)"
         new = (series.get("upcoming") or [None])[0]  # har epizodda bitta yangi qahramon
         debut = ""
         if new:
             series = {**series, "characters": series["characters"] + [new]}
             debut = (f"\nNEW CHARACTER: this episode introduces {new['name']} — {new['look']}. Personality: "
-                     f"{new['personality']}. Skill: {new.get('skill', '')}. Make {new['name']}'s first appearance a warm, "
-                     f"memorable moment and give {new['name']} an important part in the story.\n")
-        data = self._ask(SAFETY_RULES, f"""You are the head writer of the kids animated series "{series['series']}".
+                     f"{new['personality']}. Make {new['name']}'s first appearance a warm, memorable moment.\n")
+        data = self._ask(SAFETY_RULES, f"""You are the head writer of the kids animated show "{series['series']}".
+The show is about everyday family life of Baby Leo (a toddler) with his Mommy, Daddy, Grandma and Grandpa — real,
+warm, funny moments every family knows. Bella, Bobo, Twinkle and Marjona are Leo's friends; use them only sometimes.
 Characters:
 {roster}
 {debut}
-Previous episodes (most recent last):
+Places (every moment happens in exactly one of these; use the name exactly):
+{places}
+
+Previous episodes (most recent last), do not repeat their moments:
 {prev}
 
-Write THIS WEEK's episode ({datetime.now():%B %d}). It must continue the season naturally: characters remember what
-happened and what they learned before; reuse running jokes; sometimes refer back to a past episode.
-Each episode teaches small kids one clear learning topic that parents search for — counting, colors, shapes, simple
-English words (animals, food, greetings), opposites, good habits (brushing teeth, washing hands, tidying up, sharing,
-being kind) — told as a story with a small problem, help from a friend and a happy ending. Repeat the key words or
-numbers several times so kids learn them. Do not repeat a previous lesson.
+Write THIS WEEK's episode ({datetime.now():%B %d}): exactly {moments} separate life moments. Ideas: Leo helps Mommy or
+Daddy with house chores (folding laundry, watering plants, cooking, tidying toys) and does it in a funny toddler way;
+Leo climbs onto Daddy's lap for cuddles; Leo crawls into the big bed between Mommy and Daddy and plays silly games;
+bath time splashes; Grandma reads a story or bakes cookies with Leo; Grandpa and Leo in the garden; first tries
+(eating alone, putting on shoes); bedtime hugs. Each moment must work on its own as a 24-second YouTube Short:
+a clear start, a funny or sweet middle and a warm ending (a laugh, a hug, a kiss). Use short, simple spoken lines
+that little kids repeat ("Thank you, Daddy!", "Uh-oh!", "I love you, Grandma!").
 Return JSON:
-{{"title": catchy episode title under 60 characters that names the learning topic (e.g. "Learn Colors with ..."),
-  "summary": 2-3 sentences,
-  "lesson": the one thing kids learn,
-  "location": one detailed description (2 sentences) of the single place where the whole episode happens,
-  "clips": exactly 12 clips for Google Flow, one ~8 second 16:9 clip per story beat, in order. Each clip is
-     {{"characters": list of the characters on screen (only from the list above; best 1-3 per clip, all of them only
-                     in a final group moment),
-       "action": what happens step by step in this clip, 2-4 sentences; keep props, toys and their colors the same
-                 in every clip; short spoken lines in quotes are welcome (e.g. Bella says: "One, two, three!"),
-       "camera": one short camera direction (e.g. "slow push-in on Baby Leo"),
-       "audio": the sounds and voices in this clip}}}}""", model=self.plan_model)
-        data["flow_prompts"] = [_flow_prompt(c, data.get("location", ""), series) for c in data.get("clips", [])]
+{{"title": YouTube title under 70 characters, warm and searchable (e.g. "Baby Leo Helps Mommy at Home | Family Fun for Kids"),
+  "summary": 2 sentences,
+  "description": YouTube description, 3-4 friendly sentences for parents,
+  "tags": 12 search tags,
+  "moments": exactly {moments} items, each
+    {{"title": Short title under 60 characters,
+      "place": one place name from the list,
+      "clips": exactly {clips_per_moment} consecutive ~8 second clips, each
+        {{"characters": list of characters on screen (only names from the list above, at most 4),
+          "action": what happens step by step, 2-3 sentences, with short spoken lines in quotes,
+          "camera": one short camera direction,
+          "audio": voices and sounds}}}}}}""", model=self.plan_model)
+        for m in data.get("moments", []):
+            for c in m.get("clips", []):
+                c["prompt"], c["refs"] = clip_prompt(c, series["places"].get(m.get("place"), ""), series)
         if new:
             data["new_character"] = new["name"]
-            data["new_character_prompt"] = (f"Character reference sheet of {new['name']}: {new['look']}. Full body, "
-                                            f"front view, standing, friendly smile, plain white background. {FLOW_STYLE}")
         return data
 
     def write_from_clips(self, frames, durations, topic=None, series=None, short=False):
@@ -392,33 +398,27 @@ def reference_text(ref):
     return "\n".join(parts)
 
 
-FLOW_MAX_SAVED = 3  # Flow bitta klipga ko'pi bilan 3 ta saqlangan qahramon qabul qiladi
-FLOW_STYLE = ("Style: soft glossy 3D cartoon, bright warm colors, rounded cute shapes, gentle lighting. "
-              "No text, no subtitles.")
+CLIP_STYLE = ("Style: soft glossy 3D animated family cartoon, bright warm colors, rounded cute shapes, gentle lighting. "
+              "No text, no subtitles, no music.")
+MAX_REFS = 9  # Seedance bitta klipga 9 tagacha namuna rasm qabul qiladi
 
 
-def _flow_prompt(clip, location, series):
-    """Flow uchun bitta klip prompti: joy va uslub har klipda so'zma-so'z bir xil, 3 tadan ortiq qahramon so'z bilan."""
-    looks = {c["name"].lower(): c for c in series["characters"]}
+def clip_prompt(clip, place, series):
+    """Seedance uchun bitta klip prompti va namuna rasmlar ro'yxati (qahramonlar rasmi tartibi bilan)."""
     raw = clip.get("characters", [])
-    if isinstance(raw, str):
-        raw = [raw]
-    text = " , ".join(raw).lower()
-    if "all" in text.split():
-        names = [c["name"] for c in series["characters"]]
-    else:  # model ba'zan ro'yxat o'rniga "Leo, Bella and Bobo" deb yozadi
-        names = [c["name"] for c in series["characters"] if c["name"].lower() in text]
-    saved, described = names[:FLOW_MAX_SAVED], names[FLOW_MAX_SAVED:]
-    head = (f"Characters in this scene: use the saved character{'s' if len(saved) > 1 else ''} "
-            f"{', '.join(saved[:-1]) + ' and ' + saved[-1] if len(saved) > 1 else ''.join(saved)} exactly as in "
-            f"{'their references' if len(saved) > 1 else 'the reference'}. Do not change their faces, clothes, colors "
-            f"or proportions.") if saved else "Characters in this scene: none."
-    for n in described:
-        c = looks[n.lower()]
-        head += f" Also in the scene: {c['name']}, {c['look']}."
-    return "\n".join([head + " No other characters.",
-                      f"Location: {location}",
-                      clip.get("action", ""),
-                      f"Camera: {clip.get('camera', 'gentle steady shot')}.".replace("..", "."),
-                      FLOW_STYLE,
-                      f"Audio: {clip.get('audio', 'natural sounds')}".rstrip(".") + "."])
+    text = " , ".join([raw] if isinstance(raw, str) else raw).lower()
+    cast = [c for c in series["characters"] if c["name"].lower() in text][:MAX_REFS]
+    refs, who = [], []
+    for c in cast:
+        if c.get("image"):
+            refs.append(c["image"])
+            who.append(f"{c['name']} (reference image {len(refs)}: {c['look']})")
+        else:
+            who.append(f"{c['name']} ({c['look']})")
+    lines = [f"Characters: {'; '.join(who)}. Keep every character exactly as in their reference image." if who else "",
+             f"Place: {place}",
+             clip.get("action", ""),
+             f"Camera: {clip.get('camera', 'gentle steady shot')}".rstrip(".") + ".",
+             CLIP_STYLE,
+             f"Audio: {clip.get('audio', 'natural sounds')}".rstrip(".") + ". Voices speak clear simple English."]
+    return "\n".join(l for l in lines if l), refs

@@ -47,33 +47,46 @@ characters:
     personality: cheerful and caring, Baby Leo's best friend, loves singing and dancing
     skill: her happy songs cheer up her friends and give them courage
 
-# Yangi qahramonlar: har haftalik epizodda bittadan, shu tartibda kiritiladi (pipeline/serial.py: introduced).
-# Kiritilgach doimiy qahramonga aylanadi. Flow uchun rasmini avval yasab, personaj sifatida saqlash kerak.
-upcoming:
   - name: Mommy
+    image: mommy.jpg
     voice: en-US-JennyNeural
     pitch: "+0Hz"
     look: Baby Leo's mom, a kind young woman with long wavy brown hair, warm brown eyes, a soft yellow sweater, blue jeans and white sneakers
     personality: warm, patient and loving, always has a hug and a good snack ready
     skill: explains things gently and makes everyone feel safe
   - name: Daddy
+    image: daddy.jpg
     voice: en-US-GuyNeural
     pitch: "+0Hz"
     look: Baby Leo's dad, a tall cheerful man with short brown hair, a short neat brown beard, round glasses, a green plaid shirt and dark blue jeans
     personality: playful and funny, loves building things and making silly jokes
     skill: can fix anything with his toolbox and gives the best piggyback rides
   - name: Grandma
+    image: grandma.jpg
     voice: en-GB-SoniaNeural
     pitch: "+0Hz"
     look: Baby Leo's grandma, a sweet older woman with silver-grey hair in a bun, round gold glasses, rosy cheeks, a lavender cardigan over a long blue dress
     personality: gentle and wise, tells the best stories and bakes cookies
     skill: knows a story or a song for every problem
   - name: Grandpa
+    image: grandpa.jpg
     voice: en-US-AndrewNeural
     pitch: "-20Hz"
     look: Baby Leo's grandpa, a jolly older man with white hair, a big white mustache, a brown knitted vest over a red checkered shirt and brown trousers
     personality: calm and kind, loves the garden and teaching how things grow
     skill: grows the biggest vegetables and knows every bird and flower
+# Leo'ning uyi: haftalik epizodning har bir lahzasi shu joylardan birida bo'ladi (har haftada bir xil ko'rinsin)
+places:
+  living room: Baby Leo's cozy living room with a soft beige sofa, a fluffy cream rug, a low wooden coffee table, a basket of colorful toys, big windows with sheer curtains and warm sunlight
+  kitchen: Baby Leo's bright family kitchen with white cabinets, a wooden dining table with a blue high chair, a bowl of fruit, green plants on the windowsill and soft morning light
+  bedroom: Mommy and Daddy's cozy bedroom with a big bed with a white duvet and many soft pillows, a yellow bedside lamp, a cream rug and gentle evening light
+  bathroom: Baby Leo's clean family bathroom with a white bathtub full of bubbles, yellow rubber ducks, fluffy blue towels and soft light
+  garden: Grandma and Grandpa's sunny garden with green grass, a vegetable patch, a red watering can, a wooden bench under an apple tree and colorful flowers
+  grandparents' house: Grandma and Grandpa's warm cozy living room with a brown armchair, a knitted blanket, family photos on the wall, a rocking chair and a plate of cookies on the table
+
+# Yangi qahramonlar: har haftalik epizodda bittadan, shu tartibda kiritiladi (pipeline/serial.py: introduced).
+# Kiritilganda rasmi Higgsfield'da avtomatik chiziladi (pipeline/weekly.py) va keyin doimiy qahramon bo'ladi.
+upcoming:
   - name: Kiki
     voice: en-GB-MaisieNeural
     pitch: "+40Hz"

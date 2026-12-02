@@ -1,0 +1,68 @@
+# Bot'dagi haftalik epizod tugmalari: "✅ Joyla" — yopiq yuklangan uzun video ochiladi, Shorts keyingi kunlarga
+# bittadan rejalashtiriladi; "🗑 O'chir" — epizodning hamma videolari o'chiriladi. Videolarni Mac yasaydi (pipeline/weekly.py).
+name: Publish weekly episode
+run-name: "Haftalik epizod ${{ inputs.date }}: ${{ inputs.action }}"
+
+on:
+  workflow_dispatch:
+    inputs:
+      date:
+        description: "Epizod sanasi (episodes/SANA.json)"
+        required: true
+      action:
+        description: "pub = joylash, del = o'chirish"
+        type: choice
+        options: [pub, del]
+        default: pub
+
+permissions:
+  contents: write # episodes/ ga natijani yozish
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Python paketlari
+        run: pip install -q -r requirements.txt
+
+      - name: YouTube kalitlari
+        env:
+          YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+          YOUTUBE_TOKEN: ${{ secrets.YOUTUBE_TOKEN }}
+        run: |
+          printf '%s' "$YOUTUBE_CLIENT_SECRET" > client_secret.json
+          printf '%s' "$YOUTUBE_TOKEN" > token.json
+
+      - name: Joylash yoki o'chirish
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python -W ignore main.py --publish-weekly "${{ inputs.date }}" "${{ inputs.action }}"
+
+      - name: Natijani saqlash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add episodes
+          git diff --cached --quiet && exit 0
+          git commit -m "Haftalik epizod ${{ inputs.date }}: ${{ inputs.action }} [skip ci]"
+          git pull -q --rebase origin main
+          git push origin HEAD:main
+
+      - name: Xato bo'lsa Telegram'ga
+        if: failure()
+        env:
+          TG_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TG_CHAT: ${{ secrets.TELEGRAM_CHAT_ID }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          curl -s -o /dev/null -d chat_id="$TG_CHAT" --data-urlencode text="❌ Haftalik epizodni joylashda xato. Log: $RUN_URL" \
+            "https://api.telegram.org/bot$TG_TOKEN/sendMessage"

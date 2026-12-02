@@ -142,8 +142,10 @@ def main():
     ap.add_argument("--voice", help="edge-tts ovozi, masalan en-US-AnaNeural (bo'lmasa config.yaml dagisi)")
     ap.add_argument("--reference", help="yoqqan YouTube video havolasi — shu formatda original video yasaladi")
     ap.add_argument("--free", action="store_true", help="pullik rejimni o'chirish (faqat tekin xizmatlar)")
-    ap.add_argument("--plan-today", action="store_true",
-                    help="serialning bugungi epizodini rejalashtirish va Flow promptlarini Telegram'ga yuborish")
+    ap.add_argument("--weekly", action="store_true",
+                    help="haftalik epizod: reja, Higgsfield kliplari, 2 daqiqalik video + Shorts, Telegram'da tasdiq (Mac'da)")
+    ap.add_argument("--publish-weekly", nargs=2, metavar=("SANA", "AMAL"),
+                    help="tasdiqlangan haftalik epizod: AMAL = pub (ochish) yoki del (o'chirish)")
     ap.add_argument("--serial", action="store_true", help="bugungi serial epizodidan video yasash (23:00)")
     ap.add_argument("--clips", help="botga yuborilgan kliplar (Telegram file_id, vergul bilan) — ulardan epizod")
     ap.add_argument("--review", action="store_true",
@@ -165,14 +167,17 @@ def main():
                     f.write("error=Hafta davomida \"Toping!\" savollari hali kam — to'plam keyingi shanbaga qoldi\n")
             raise SystemExit(1)
         args.from_script, args.format = str(d / "script.json"), "long"
-    if args.plan_today or args.serial:
+    if args.weekly:
+        from pipeline import weekly
+        return weekly.run(cfg, load_series())
+    if args.publish_weekly:
+        from pipeline import weekly
+        return weekly.publish(cfg, *args.publish_weekly)
+    if args.serial:
         from pipeline import serial
         from pipeline.script_writer import ScriptWriter
         plan = serial.load_or_create(ScriptWriter(cfg), load_series())
         print(f"  Bugungi epizod #{plan.get('number')}: {plan['title']}")
-        if args.plan_today:
-            serial.send_flow_prompts(plan)
-            return
         args.type, args.topic = "cartoon", serial.topic_for(plan)
     if args.publish_dir:
         return publish_dir(Path(args.publish_dir), cfg, args.privacy)

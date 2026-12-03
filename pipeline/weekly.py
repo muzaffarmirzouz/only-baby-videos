@@ -2,7 +2,8 @@
 
 1. GPT-5.5 reja tuzadi: 5 ta lahza × 3 ta klip (episodes/YYYY-MM-DD.json).
 2. Higgsfield (Seedance 2.0 Fast, 720p, 8 s) har klipni qahramonlar rasmi bilan yasaydi (~20 kredit/klip).
-3. Kliplardan ~2 daqiqalik 16:9 video va har lahzadan bitta tik Shorts yig'iladi.
+3. Kliplardan ~2 daqiqalik 16:9 video yig'iladi. Shorts uchun har klip alohida tik (9:16) qilib ham yasaladi —
+   telefonda ekran to'la bo'lsin (yana ~20 kredit/klip). Tik klip chiqmasa, Shorts 16:9 lahzadan xira fon bilan yig'iladi.
 4. Hammasi YouTube'ga yopiq (private) yuklanadi, Telegram'ga "✅ Joyla / 🗑 O'chir" tugmalari bilan yuboriladi.
 5. "Joyla" → publish-weekly.yml (GitHub): uzun video shanba 18:30 da (Toshkent) ochiladi, Shorts keyingi kunlari
    shu soatda bittadan. Reja faylida "publish_at" bo'lsa, o'sha vaqt ishlatiladi.
@@ -24,10 +25,11 @@ from pipeline.script_writer import ScriptWriter
 
 ROOT = Path(__file__).resolve().parent.parent
 CHARACTERS = ROOT / "assets" / "characters"
-CLIP_ARGS = ["--mode", "fast", "--resolution", "720p", "--duration", "8", "--aspect_ratio", "16:9",
-             "--generate_audio", "true"]
+CLIP_ARGS = ["--mode", "fast", "--resolution", "720p", "--duration", "8", "--generate_audio", "true"]
+VERTICAL_HINT = (" Vertical 9:16 phone framing: keep every character fully inside the frame and close to the center, "
+                 "medium shot, faces clearly visible.")
 PARALLEL = 4  # Plus tarifi bir vaqtda 6 tagacha video yasaydi
-EPISODE_CREDITS = 350  # 15 klip × 20 kredit + qayta urinishlar; balans bundan kam bo'lsa ogohlantiramiz
+EPISODE_CREDITS = 670  # 15 ta 16:9 + 15 ta tik klip × 20 kredit + qayta urinishlar; balans bundan kam bo'lsa ogohlantiramiz
 TOPUP_URL = "https://higgsfield.ai/mcp-credits?show_modal=buy_credits"
 PUBLISH_WEEKDAY = 5  # shanba (Mac juma kuni yasaydi — tasdiqlashga vaqt qoladi)
 PUBLISH_UTC = (13, 30)  # Toshkent 18:30
@@ -54,13 +56,25 @@ def _run(cfg, series):
     print(f"[1/4] {len(jobs)} ta klip Higgsfield'da yasalmoqda...")
     with ThreadPoolExecutor(PARALLEL) as pool:
         list(pool.map(lambda j: _make_clip(workdir / f"clip_{j[0]}_{j[1]}.mp4", j[2]), jobs))
+    print(f"[1b/4] Shorts uchun {len(jobs)} ta tik klip yasalmoqda...")
+    with ThreadPoolExecutor(PARALLEL) as pool:
+        list(pool.map(lambda j: _make_clip(workdir / f"vclip_{j[0]}_{j[1]}.mp4", j[2], vertical=True, required=False),
+                      jobs))
 
     print("[2/4] Video va Shorts yig'ilmoqda...")
     moments = [_concat([workdir / f"clip_{mi}_{ci}.mp4" for ci in range(len(m["clips"]))], workdir / f"moment_{mi}.mp4")
                for mi, m in enumerate(plan["moments"])]
     final = _concat(moments, workdir / "final.mp4")
     video_builder.master_loudness(final)
-    shorts = [_vertical(m, workdir / f"short_{i}.mp4") for i, m in enumerate(moments)]
+    shorts = []
+    for mi, m in enumerate(plan["moments"]):
+        vclips = [workdir / f"vclip_{mi}_{ci}.mp4" for ci in range(len(m["clips"]))]
+        out = workdir / f"short_{mi}.mp4"
+        if all(v.exists() for v in vclips):
+            video_builder.master_loudness(_concat(vclips, out, size=(1080, 1920)))
+        else:  # tik klip chiqmagan — eski usul: 16:9 lahza o'rtada, atrofi xira
+            _vertical(moments[mi], out)
+        shorts.append(out)
     thumb = make_thumbnail(plan, series, workdir, moments[0])
 
     print("[3/4] YouTube'ga yopiq yuklanmoqda...")
@@ -223,20 +237,22 @@ def _ensure_new_character_image(series):
                                              f"  - name: {new['name']}\n    image: {name}.jpg\n", 1))
 
 
-def _make_clip(path, clip, attempts=2):
+def _make_clip(path, clip, attempts=2, vertical=False, required=True):
     if path.exists():
         return
+    prompt = clip["prompt"] + (VERTICAL_HINT if vertical else "")
+    aspect = ["--aspect_ratio", "9:16" if vertical else "16:9"]
     refs = []
     for img in clip.get("refs", []):
         refs += ["--image-references", str(CHARACTERS / img)]
     for attempt in range(1, attempts + 1):
         try:
-            _download(_hf("seedance_2_0", "--prompt", clip["prompt"], *refs, *CLIP_ARGS), path)
+            _download(_hf("seedance_2_0", "--prompt", prompt, *refs, *CLIP_ARGS, *aspect), path)
             print(f"  ✓ {path.name}")
             return
         except Exception as e:
             print(f"  ! {path.name} ({attempt}-urinish): {e}")
-            if attempt == attempts:
+            if attempt == attempts and required:
                 raise
 
 
@@ -259,12 +275,13 @@ def _download(url, path):
     Path(path).write_bytes(r.content)
 
 
-def _concat(parts, out):
-    """Kliplarni bitta 1280x720 / 30 fps videoga ulaydi (ovozsiz klip bo'lsa jimlik qo'shiladi)."""
+def _concat(parts, out, size=(1280, 720)):
+    """Kliplarni bitta videoga ulaydi: 1280x720 (Shorts uchun 1080x1920), 30 fps; ovozsiz klipga jimlik qo'shiladi."""
+    w, h = size
     inputs, chains, labels = [], [], ""
     for i, p in enumerate(parts):
         inputs += ["-i", str(p)]
-        chains.append(f"[{i}:v]scale=1280:720:force_original_aspect_ratio=decrease,pad=1280:720:(ow-iw)/2:(oh-ih)/2,"
+        chains.append(f"[{i}:v]scale={w}:{h}:force_original_aspect_ratio=decrease,pad={w}:{h}:(ow-iw)/2:(oh-ih)/2,"
                       f"setsar=1,fps=30,format=yuv420p[v{i}]")
         if _has_audio(p):
             chains.append(f"[{i}:a]aresample=48000,aformat=channel_layouts=stereo[a{i}]")

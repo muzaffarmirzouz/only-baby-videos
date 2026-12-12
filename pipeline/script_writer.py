@@ -145,6 +145,8 @@ bath time splashes; Grandma reads a story or bakes cookies with Leo; Grandpa and
 (eating alone, putting on shoes); bedtime hugs. Each moment must work on its own as a 24-second YouTube Short:
 a clear start, a funny or sweet middle and a warm ending (a laugh, a hug, a kiss). Use short, simple spoken lines
 that little kids repeat ("Thank you, Daddy!", "Uh-oh!", "I love you, Grandma!").
+Sound matters a lot for little kids: every clip needs funny, clear cartoon sound effects that land exactly on the action
+(jumps, pops, splashes, kitten meows and bell jingles, squeaky toys, a sparkle on hugs and kisses).
 Return JSON:
 {{"title": YouTube title under 70 characters, warm and searchable (e.g. "Baby Leo Helps Mommy at Home | Family Fun for Kids"),
   "summary": 2 sentences,
@@ -160,7 +162,11 @@ Return JSON:
         {{"characters": list of characters on screen (only names from the list above, at most 4),
           "action": what happens step by step, 2-3 sentences, with short spoken lines in quotes,
           "camera": one short camera direction,
-          "audio": voices and sounds}}}}}}""", model=self.plan_model)
+          "audio": the spoken lines' voices plus the background ambience (birds, rain, kitchen hum),
+          "sfx": 2-3 punchy cartoon sound effects, each tied to the exact action that makes it, e.g.
+                 "boing when Kiki jumps onto the bed", "pop as a bubble bursts on Leo's nose",
+                 "jingle of Coco's little bell as she runs", "splash when Leo slaps the water",
+                 "soft meow", "squeaky toy squeak", "sparkle chime on the hug"}}}}}}""", model=self.plan_model)
         for m in data.get("moments", []):
             for c in m.get("clips", []):
                 c["prompt"], c["refs"] = clip_prompt(c, series["places"].get(m.get("place"), ""), series)
@@ -405,6 +411,8 @@ def reference_text(ref):
 
 CLIP_STYLE = ("Style: soft glossy 3D animated family cartoon, bright warm colors, rounded cute shapes, gentle lighting. "
               "No text, no subtitles, no music.")
+SFX_STYLE = ("Make every sound effect loud, crisp and cartoon-like, perfectly in sync with the action that causes it, "
+             "and slightly quieter than the voices so every word stays clear.")
 MAX_REFS = 9  # Seedance bitta klipga 9 tagacha namuna rasm qabul qiladi
 
 
@@ -425,8 +433,14 @@ def clip_prompt(clip, place, series):
              clip.get("action", ""),
              f"Camera: {clip.get('camera', 'gentle steady shot')}".rstrip(".") + ".",
              CLIP_STYLE,
-             f"Audio: {clip.get('audio', 'natural sounds')}".rstrip(".") + ". Voices speak clear simple English."]
+             f"Audio: {clip.get('audio', 'natural sounds')}".rstrip(".") + ". Voices speak clear simple English.",
+             f"Sound effects: {_sfx(clip)}. " + SFX_STYLE]
     return "\n".join(l for l in lines if l), refs
+
+
+def _sfx(clip):
+    sfx = clip.get("sfx") or "playful cartoon boings, pops and giggles on each action"
+    return ("; ".join(sfx) if isinstance(sfx, list) else str(sfx)).rstrip(".")
 
 
 TRENDS_FILE = Path(__file__).resolve().parent.parent / "assets" / "trends.md"

@@ -17,3 +17,7 @@
 ## Title and tag words that pull views
 - "Funny Baby Moments", "Baby and Kitten", "Non Stop Laughing", "Giggles", "Family Fun", "Bedtime", "Morning Routine".
 - Pattern: "Baby Leo and Kitten Kiki — Funny Morning Wake Up! 🐱👶 | Family Fun for Kids" (under 70 characters, 1–2 emoji).
+
+## Sounds that work
+- Breakout baby + kitten clips lean on loud, clear reactions: baby giggles, a surprised "Uh-oh!", kitten meows.
+- Every gag has a punchy cartoon sound on the action: boing on a jump, pop on a bubble, splash in the bath, bell jingle when a kitten runs, a sparkle chime on hugs.

@@ -95,6 +95,7 @@ upcoming:
     personality: curious and playful, chases everything that moves
     skill: can squeeze into tiny places and find lost things
   - name: Coco
+    image: coco.jpg
     voice: en-US-AnaNeural
     pitch: "+40Hz"
     look: a tiny fluffy grey kitten with a white chest, big blue eyes and a pink collar with a little silver bell

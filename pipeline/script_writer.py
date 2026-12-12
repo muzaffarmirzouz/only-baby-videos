@@ -3,6 +3,7 @@ import json
 import math
 import random
 from datetime import datetime
+from pathlib import Path
 
 from openai import OpenAI
 
@@ -118,6 +119,7 @@ Return JSON: {{"idea": one sentence, "theme": short, "setting": where it happens
                            for c in series["characters"])
         places = "\n".join(f"- {k}: {v}" for k, v in series.get("places", {}).items())
         prev = "\n".join(f"Ep {e.get('number')}: {e['title']} — {e['summary']}" for e in past) or "(first episode)"
+        trends = _trends()
         new = (series.get("upcoming") or [None])[0]  # har epizodda bitta yangi qahramon
         debut = ""
         if new:
@@ -135,7 +137,7 @@ Places (every moment happens in exactly one of these; use the name exactly):
 
 Previous episodes (most recent last), do not repeat their moments:
 {prev}
-
+{trends}
 Write THIS WEEK's episode ({datetime.now():%B %d}): exactly {moments} separate life moments. Ideas: Leo helps Mommy or
 Daddy with house chores (folding laundry, watering plants, cooking, tidying toys) and does it in a funny toddler way;
 Leo climbs onto Daddy's lap for cuddles; Leo crawls into the big bed between Mommy and Daddy and plays silly games;
@@ -425,3 +427,16 @@ def clip_prompt(clip, place, series):
              CLIP_STYLE,
              f"Audio: {clip.get('audio', 'natural sounds')}".rstrip(".") + ". Voices speak clear simple English."]
     return "\n".join(l for l in lines if l), refs
+
+
+TRENDS_FILE = Path(__file__).resolve().parent.parent / "assets" / "trends.md"
+
+
+def _trends():
+    """vidIQ tadqiqoti (har payshanba Claude vazifasi yangilaydi): raqobatchilarda nima ko'p ko'rilyapti."""
+    if not TRENDS_FILE.exists():
+        return ""
+    text = TRENDS_FILE.read_text().strip()[:4000]
+    return ("\nWHAT IS WORKING ON YOUTUBE RIGHT NOW (vidIQ research of top kids videos this week). Use it to pick the "
+            "moments, the title words and the cover idea, but keep our own characters and never copy another show:\n"
+            f"{text}\n")

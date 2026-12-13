@@ -140,8 +140,8 @@ def _slot(day):
 
 
 def instagram_due():
-    """Mac'da har kuni 18:45 (launchd): YouTube'da ochilib bo'lgan, lekin Instagram'ga hali chiqmagan epizod (45 s
-    tik parcha) va Shorts'larni Reel qilib joylaydi. Mac o'chiq bo'lgan kunlarnikini keyingi safar to'ldiradi."""
+    """Mac'da har kuni 18:45 (launchd): YouTube'da ochilib bo'lgan, lekin Instagram'ga hali chiqmagan tik (9:16)
+    Shorts'larni Reel qilib joylaydi. Mac o'chiq bo'lgan kunlarnikini keyingi safar to'ldiradi."""
     from pipeline import instagram
     if not instagram.enabled():
         print("Instagram sozlanmagan (INSTAGRAM_TOKEN yo'q)")
@@ -161,8 +161,8 @@ def instagram_due():
                     [_slot(long_at + timedelta(days=i)) for i in range(1, len(ids["shorts"]) + 1)]
         done = plan.setdefault("instagram", {})
         base = {"description": plan.get("description", ""), "tags": plan.get("tags", [])}
-        items = [("long", long_at, workdir / "final.mp4", {**base, "title": plan["title"]}, True)]
-        items += [(f"short_{i}", at, workdir / f"short_{i}.mp4", {**base, "title": m["title"]}, False)
+        # Instagram'ga faqat tik (9:16) Shorts chiqadi — 16:9 epizod parchasi qo'yilmaydi
+        items = [(f"short_{i}", at, workdir / f"short_{i}.mp4", {**base, "title": m["title"]}, False)
                   for i, (at, m) in enumerate(zip(shorts_at, plan["moments"]))]
         for key, at, video, script, excerpt in items:
             if key in done or at > now or not video.exists():

@@ -144,6 +144,8 @@ def main():
     ap.add_argument("--free", action="store_true", help="pullik rejimni o'chirish (faqat tekin xizmatlar)")
     ap.add_argument("--weekly", action="store_true",
                     help="haftalik epizod: reja, Higgsfield kliplari, 2 daqiqalik video + Shorts, Telegram'da tasdiq (Mac'da)")
+    ap.add_argument("--instagram-due", action="store_true",
+                    help="YouTube'da ochilgan haftalik videolarni Instagram'ga Reel qilib joylash (Mac, har kuni)")
     ap.add_argument("--publish-weekly", nargs=2, metavar=("SANA", "AMAL"),
                     help="tasdiqlangan haftalik epizod: AMAL = pub (ochish) yoki del (o'chirish)")
     ap.add_argument("--serial", action="store_true", help="bugungi serial epizodidan video yasash (23:00)")
@@ -170,6 +172,9 @@ def main():
     if args.weekly:
         from pipeline import weekly
         return weekly.run(cfg, load_series())
+    if args.instagram_due:
+        from pipeline import weekly
+        return weekly.instagram_due()
     if args.publish_weekly:
         from pipeline import weekly
         return weekly.publish(cfg, *args.publish_weekly)

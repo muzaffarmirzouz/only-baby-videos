@@ -128,6 +128,8 @@ def publish(cfg, date, action):
         for i, vid in enumerate(ids["shorts"], 1):
             _set_status(yt, vid, {"privacyStatus": "private", "publishAt": _rfc(_slot(when + timedelta(days=i)))})
         plan["video"] = f"https://youtu.be/{ids['long']}"
+        plan["schedule"] = {"long": _rfc(when), "shorts": [_rfc(_slot(when + timedelta(days=i)))
+                                                          for i in range(1, len(ids["shorts"]) + 1)]}
         notify(f"✅ Epizod #{plan.get('number')} tasdiqlandi!\n\n{plan['title']}\n{plan['video']}\n\n"
                f"Video {_tashkent(when)} da ochiladi, {len(ids['shorts'])} ta Shorts keyingi kunlari 18:30 da bittadan.")
     serial.plan_path(date).write_text(json.dumps(plan, indent=2, ensure_ascii=False))
@@ -135,6 +137,51 @@ def publish(cfg, date, action):
 
 def _slot(day):
     return day.astimezone(timezone.utc).replace(hour=PUBLISH_UTC[0], minute=PUBLISH_UTC[1], second=0, microsecond=0)
+
+
+def instagram_due():
+    """Mac'da har kuni 18:45 (launchd): YouTube'da ochilib bo'lgan, lekin Instagram'ga hali chiqmagan epizod (45 s
+    tik parcha) va Shorts'larni Reel qilib joylaydi. Mac o'chiq bo'lgan kunlarnikini keyingi safar to'ldiradi."""
+    from pipeline import instagram
+    if not instagram.enabled():
+        print("Instagram sozlanmagan (INSTAGRAM_TOKEN yo'q)")
+        return
+    now, posted = datetime.now(timezone.utc), []
+    for path in sorted(serial.EPISODES.glob("*.json")):
+        plan = json.loads(path.read_text())
+        ids = plan.get("youtube") or {}
+        if not plan.get("video") or ids.get("deleted") or not ids.get("shorts"):
+            continue  # hali tasdiqlanmagan yoki o'chirilgan
+        workdir = ROOT / "output" / f"weekly-{plan['date']}"
+        if not workdir.exists():
+            continue
+        sched = plan.get("schedule") or {}
+        long_at = datetime.fromisoformat(sched.get("long", _rfc(_publish_time(plan))).replace("Z", "+00:00"))
+        shorts_at = [datetime.fromisoformat(t.replace("Z", "+00:00")) for t in sched.get("shorts", [])] or \
+                    [_slot(long_at + timedelta(days=i)) for i in range(1, len(ids["shorts"]) + 1)]
+        done = plan.setdefault("instagram", {})
+        base = {"description": plan.get("description", ""), "tags": plan.get("tags", [])}
+        items = [("long", long_at, workdir / "final.mp4", {**base, "title": plan["title"]}, True)]
+        items += [(f"short_{i}", at, workdir / f"short_{i}.mp4", {**base, "title": m["title"]}, False)
+                  for i, (at, m) in enumerate(zip(shorts_at, plan["moments"]))]
+        for key, at, video, script, excerpt in items:
+            if key in done or at > now or not video.exists():
+                continue
+            try:
+                if excerpt:
+                    video = instagram.vertical_excerpt(video, workdir / "instagram_excerpt.mp4")
+                url = instagram.publish_reel(video, instagram.caption_for(script, plan["video"], excerpt=excerpt))
+            except Exception as e:  # bittasi o'tmasa, qolganlari baribir chiqsin; ertaga qayta urinamiz
+                print(f"  ! {script['title']}: {e}")
+                notify(f"⚠️ Instagram'ga joylanmadi: {script['title']}\n\nSabab: {' '.join(str(e).split())[:300]}")
+                continue
+            done[key] = url
+            posted.append(f"{script['title']}\n{url}")
+            print(f"  Instagram: {script['title']} → {url}")
+            path.write_text(json.dumps(plan, indent=2, ensure_ascii=False))
+    if posted:
+        _git_commit_episodes(f"Instagram: {len(posted)} ta Reel [skip ci]")
+        notify("📸 Instagram'ga joylandi:\n\n" + "\n\n".join(posted))
 
 
 def _publish_time(plan):
@@ -324,6 +371,15 @@ def _git_push(plan):
         return
     subprocess.run(["git", "commit", "-q", "-m", f"Haftalik epizod #{plan.get('number')}: {plan['title']} [skip ci]"],
                    cwd=ROOT, check=True)
+    subprocess.run(["git", "pull", "-q", "--rebase", "--autostash", "origin", "main"], cwd=ROOT, check=True)
+    subprocess.run(["git", "push", "-q", "origin", "HEAD:main"], cwd=ROOT, check=True)
+
+
+def _git_commit_episodes(message):
+    subprocess.run(["git", "add", "episodes"], cwd=ROOT, check=True)
+    if subprocess.run(["git", "diff", "--cached", "--quiet"], cwd=ROOT).returncode == 0:
+        return
+    subprocess.run(["git", "commit", "-q", "-m", message], cwd=ROOT, check=True)
     subprocess.run(["git", "pull", "-q", "--rebase", "--autostash", "origin", "main"], cwd=ROOT, check=True)
     subprocess.run(["git", "push", "-q", "origin", "HEAD:main"], cwd=ROOT, check=True)
 

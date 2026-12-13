@@ -32,6 +32,9 @@ def main():
         "fields": "name,access_token,instagram_business_account{id,username}",
         "access_token": token}).json()
     found = [p for p in pages.get("data", []) if p.get("instagram_business_account")]
+    want = env.get("INSTAGRAM_USERNAME")  # bir nechta sahifa bo'lsa — faqat shu Instagram (masalan onlybabyusa)
+    if want:
+        found = [p for p in found if p["instagram_business_account"].get("username") == want]
     if not found:
         raise SystemExit("Instagram professional akkauntga ulangan Facebook sahifa topilmadi "
                          f"(sahifalar: {[p.get('name') for p in pages.get('data', [])]})")

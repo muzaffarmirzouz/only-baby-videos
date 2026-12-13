@@ -38,13 +38,45 @@ def _prepare(video_path):
     return out
 
 
-def _upload(token, ig, data, caption, tries=6):
+def pick_cover(video, frames=12):
+    """Videodan eng qiziq kadrni tanlaydi (OpenAI ko'radi) va Instagram muqovasi uchun millisekundini qaytaradi."""
+    import base64
+    import json
+    import tempfile
+    from openai import OpenAI
+    dur = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0",
+                                str(video)], capture_output=True, text=True).stdout.strip() or 0)
+    if dur <= 1:
+        return None
+    times = [dur * (i + 0.5) / frames for i in range(frames)]
+    content = [{"type": "text", "text": (
+        "These are frames from a kids' cartoon Reel (Baby Leo, his family and kittens). Pick the ONE frame that makes "
+        "the most eye-catching cover for little kids and parents scrolling Instagram: big happy or surprised faces, "
+        "kittens, a funny moment or action, sharp (not blurry, not mid-transition), characters large in frame. "
+        'Answer JSON {"frame": number from 1 to ' + str(frames) + ', "why": short reason}.')}]
+    with tempfile.TemporaryDirectory() as tmp:
+        for i, t in enumerate(times, 1):
+            jpg = Path(tmp) / f"{i}.jpg"
+            subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", f"{t:.2f}", "-i", str(video), "-frames:v", "1",
+                            "-vf", "scale=360:-2", "-q:v", "5", str(jpg)], check=True)
+            content += [{"type": "text", "text": f"Frame {i}:"}, {"type": "image_url", "image_url": {
+                "url": "data:image/jpeg;base64," + base64.b64encode(jpg.read_bytes()).decode(), "detail": "low"}}]
+        r = OpenAI().chat.completions.create(model="gpt-4o-mini", response_format={"type": "json_object"},
+                                             messages=[{"role": "user", "content": content}])
+    pick = json.loads(r.choices[0].message.content)
+    n = min(max(int(pick.get("frame", 1)), 1), frames)
+    print(f"  Muqova: {times[n - 1]:.1f}-soniya ({pick.get('why', '')})")
+    return int(times[n - 1] * 1000)
+
+
+def _upload(token, ig, data, caption, tries=6, thumb_offset=None):
     """Instagram rupload ba'zan sababsiz rad etadi (ProcessingFailedError) — yangi konteyner bilan qayta urinamiz."""
     last = ""
     for attempt in range(tries):
         c = _check(requests.post(f"{GRAPH}/{ig}/media", timeout=60, data={
             "media_type": "REELS", "upload_type": "resumable", "caption": caption[:2200],
-            "share_to_feed": "true", "access_token": token}))
+            "share_to_feed": "true", "access_token": token,
+            **({"thumb_offset": str(thumb_offset)} if thumb_offset is not None else {})}))
         up = requests.post(c.get("uri") or f"{RUPLOAD}/{c['id']}", data=data, timeout=600, headers={
             "Authorization": f"OAuth {token}", "offset": "0", "file_size": str(len(data))})
         if up.ok and up.json().get("success"):
@@ -55,10 +87,15 @@ def _upload(token, ig, data, caption, tries=6):
 
 
 def publish_reel(video_path, caption):
-    """Reel joylaydi va havolasini qaytaradi."""
+    """Reel joylaydi (muqovasi — videodagi eng qiziq kadr) va havolasini qaytaradi."""
     token, ig = os.environ["INSTAGRAM_TOKEN"], os.environ["INSTAGRAM_USER_ID"]
-    data = _prepare(video_path).read_bytes()
-    container = _upload(token, ig, data, caption)
+    prepared = _prepare(video_path)
+    try:
+        cover = pick_cover(prepared)
+    except Exception as e:  # muqova tanlanmasa ham Reel chiqsin
+        print(f"  ! Muqova tanlanmadi: {e}")
+        cover = None
+    container = _upload(token, ig, prepared.read_bytes(), caption, thumb_offset=cover)
     for _ in range(30):  # Instagram videoni qayta ishlaydi (odatda 1-3 daqiqa)
         status = _check(requests.get(f"{GRAPH}/{container}", timeout=60,
                                      params={"fields": "status_code,status", "access_token": token}))

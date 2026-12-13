@@ -326,5 +326,13 @@
     ]
   },
   "publish_at": "2026-12-02T13:30:00Z",
-  "video": "https://youtu.be/LKFTe-K0pSk"
+  "video": "https://youtu.be/LKFTe-K0pSk",
+  "instagram": {
+    "long": "https://www.instagram.com/reel/Dg53oh-hZNk/",
+    "short_0": "https://www.instagram.com/reel/Dg53-aJBwmZ/",
+    "short_1": "https://www.instagram.com/reel/Dg54EMuBoV7/",
+    "short_2": "https://www.instagram.com/reel/Dg54J-ehjMi/",
+    "short_3": "https://www.instagram.com/reel/Dg54QrjhckZ/",
+    "short_4": "https://www.instagram.com/reel/Dg54WOnB3QY/"
+  }
 }
